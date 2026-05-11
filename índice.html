@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LDF | SISTEMA PROTEGIDO</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https:; style-src 'self' 'unsafe-inline' https://googleapis.com; font-src 'self' https://gstatic.com; img-src 'self' data:;">
+    
+    <link href="https://googleapis.com/css2?family=Montserrat:wght@300;400;900&family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --oro: #D4AF37;
+            --blanco: #ffffff;
+            --transition-kinetic: cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        /* PROTECCIÓN DE PROPIEDAD INTELECTUAL */
+        * {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            font-family: 'Montserrat', sans-serif;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        .bg-natural {
+            position: fixed;
+            inset: 0;
+            background: url('fondo/calle.png') no-repeat center/cover;
+            z-index: 0;
+        }
+        .bg-natural::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+        }
+        #viewport-entrada {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+            padding: 20px;
+        }
+        .logo-central {
+            width: 80vw;
+            max-width: 400px;
+            height: auto;
+            cursor: pointer;
+            transition: 1.2s var(--transition-kinetic);
+            position: relative;
+            z-index: 1000;
+            -webkit-user-drag: none;
+        }
+        .logo-active {
+            transform: scale(0.3);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .ldf-manifesto-os {
+            position: absolute;
+            width: 90%;
+            max-width: 700px;
+            max-height: 80vh;
+            overflow-y: auto;
+            background: transparent;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px) scale(0.95);
+            transition: 1s var(--transition-kinetic);
+            z-index: 200;
+            pointer-events: none;
+            padding: 10px;
+        }
+        .ldf-manifesto-os::-webkit-scrollbar {
+            display: none;
+        }
+        .ldf-manifesto-os.booted {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+        .ldf-manifesto-os h2 {
+            font-family: 'Cinzel', serif;
+            color: var(--oro);
+            font-size: clamp(1.8rem, 8vw, 3rem);
+            letter-spacing: 5px;
+            margin-bottom: 2vh;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+        }
+        .ldf-manifesto-os p {
+            font-size: clamp(0.9rem, 3.5vw, 1.15rem);
+            line-height: 1.6;
+            color: var(--blanco);
+            text-shadow: 0 2px 15px rgba(0,0,0,0.9);
+            text-align: justify;
+            hyphens: auto;
+        }
+        footer {
+            position: fixed;
+            bottom: 15px;
+            width: 100%;
+            text-align: center;
+            color: var(--blanco);
+            font-size: 10px;
+            z-index: 10;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 0 10px;
+        }
+        .copy-footer {
+            position: fixed;
+            bottom: 35px;
+            width: 100%;
+            text-align: center;
+            color: var(--blanco);
+            font-size: 10px;
+            z-index: 10;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        @media (max-height: 600px) {
+            .ldf-manifesto-os h2 { font-size: 1.5rem; }
+            .ldf-manifesto-os p { font-size: 0.85rem; line-height: 1.4; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="bg-natural"></div>
+
+    <div id="viewport-entrada">
+        <img src="fondo/logo.png" id="main-logo" class="logo-central" alt="LDF Logo" draggable="false">
+        
+        <div id="manifesto-box" class="ldf-manifesto-os" onclick="window.location.href='recepcion.html'" style="cursor: pointer;">
+            <div id="text-engine">
+                <h2>MANIFIESTO</h2>
+                <p id="target-text">Te damos la bienvenida al universo donde la estética deja de ser rutina para volverse un acto de amor y precisión absoluta. En Levi Doble Filo, somos los artesanos que custodian el honor de lo clásico mientras desafiamos la historia con la audacia de lo nuevo. Aquí, el pincel, la tijera y la navaja convergen en una danza perfecta para ellas y para ellos. Somos los Escultores de la Corona que moldean la armadura para tu día más importante; los Arquitectos de Imagen que transforman el cansancio en arte impecable desde la punta de los dedos; y los Maestros del Acero que heredan un oficio milenario para esculpir el sello de distinción del hombre moderno. Entiende que tu arte es tu voz, y en nuestra silla, cada trazo es la definición exacta que rompe con lo convergencional para revelar esa luz que llevas dentro. Somos los orfebres que, con la firmeza del acero y la sutileza de una caricia al alma, liberamos tu verdadera esencia para vestirla de una trascendencia que solo nuestras manos saben otorgar.</p>
+        </div>
+    </div>
+
+    <footer>
+        © 2026 LEVI DOBLE FILO | TODOS LOS DERECHOS RESERVADOS
+    </footer>
+    <div class="copy-footer">
+        © 2024-2026 LEVI DOBLE FILO | NÚCLEO DE RECEPCIÓN
+    </div>
+
+<script>
+    let voices = [];
+    function loadVoices() {
+        voices = window.speechSynthesis.getVoices();
+    }
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    function speakMexican(text, callback) {
+        window.speechSynthesis.cancel();
+        const msg = new SpeechSynthesisUtterance(text);
+        
+        const maleVoice = voices.find(v => 
+            (v.lang.includes('es-MX') || v.lang.includes('es')) && 
+            (v.name.toLowerCase().includes('male') || v.name.toLowerCase().includes('hombre') || v.name.toLowerCase().includes('david') || v.name.toLowerCase().includes('julio'))
+        ) || voices.find(v => v.lang.includes('es-MX')) || voices.find(v => v.lang.includes('es'));
+
+        if(maleVoice) msg.voice = maleVoice;
+        msg.lang = 'es-MX';
+        msg.rate = 0.95;
+        msg.pitch = 0.8;
+
+        if (callback) {
+            msg.onend = callback;
+        }
+
+        window.speechSynthesis.speak(msg);
+    }
+
+    document.body.addEventListener('click', () => {
+        if(!window.welcomeDone) {
+            speakMexican("Bienvenido al Núcleo de Recepción Levi Doble Filo. Por favor, identifíquese para continuar.");
+            window.welcomeDone = true;
+        }
+    }, {once: true});
+
+    document.getElementById('main-logo').addEventListener('click', function() {
+        this.classList.add('logo-active');
+        setTimeout(() => {
+            const manifestoBox = document.getElementById('manifesto-box');
+            manifestoBox.classList.add('booted');
+            const textoManifiesto = document.getElementById('target-text').innerText;
+            
+            // Inicia narración; al terminar, redirige sin hablar
+            speakMexican(textoManifiesto, () => {
+                window.location.href = 'recepcion.html';
+            });
+        }, 800);
+    });
+
+    document.onkeydown = function(e) {
+        if(e.keyCode == 123) return false;
+        if(e.ctrlKey && e.shiftKey && (e.keyCode == 'I'.charCodeAt(0) || e.keyCode == 'J'.charCodeAt(0))) return false;
+        if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
+    };
+</script>
+</body>
+</html>
