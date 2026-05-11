@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LEVI CORE | BARBERÍA PROFESIONAL</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;900&family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { --oro: #D4AF37; --tech: #00e5ff; --glass: rgba(0, 0, 0, 0.96); }
+        
+        /* BLOQUEO DE SELECCIÓN Y SEGURIDAD VISUAL */
+        * { 
+            -webkit-user-select: none !important; 
+            -moz-user-select: none !important; 
+            -ms-user-select: none !important; 
+            user-select: none !important; 
+            box-sizing: border-box; 
+            outline: none; 
+            -webkit-touch-callout: none !important; /* Bloquea menú guardar imagen en móvil */
+        }
+
+        body, html { margin: 0; padding: 0; height: 100dvh; width: 100%; background: #000; font-family: 'Montserrat', sans-serif; overflow: hidden; color: white; }
+        
+        /* PROTECCIÓN DE IMÁGENES: Impide arrastrar o guardar */
+        img { pointer-events: none; -webkit-user-drag: none; }
+
+        .bg-natural { position: fixed; inset: 0; background: url('fondo/barberia.png') no-repeat center center/cover; z-index: 1; }
+        
+        .escena-pj { position: fixed; bottom: 0; width: 100%; height: 40vh; display: flex; justify-content: center; align-items: flex-end; z-index: 5; pointer-events: none; }
+        .pj-img { height: 90%; max-height: 78vh; opacity: 0; transition: 0.8s; display: none; filter: drop-shadow(0 0 15px #000); }
+        .visible { display: block !important; opacity: 1 !important; }
+
+        .interfaz-top { position: absolute; top: 15px; width: 100%; z-index: 1000; display: flex; flex-direction: column; align-items: center; }
+        
+        .icon-box { display: flex; gap: 25px; margin-bottom: 20px; justify-content: center; width: 100%; }
+
+        .btn-main { 
+            width: 95px !important; 
+            height: auto !important; 
+            cursor: pointer; 
+            transition: 0.4s; 
+            filter: drop-shadow(0 0 10px var(--oro)); 
+            pointer-events: auto !important; /* Permite clic a pesar del bloqueo general */
+        }
+
+        #mini-monitor { 
+            display: none; 
+            width: 220px; 
+            height: 220px; 
+            background: var(--glass); 
+            border: 3px solid var(--oro); 
+            border-radius: 50%; 
+            position: relative; 
+            overflow: hidden; 
+            z-index: 3000;
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.6);
+        }
+        #video-feed { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0.9; }
+        #canvas-scanner { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scaleX(-1); }
+
+        #res-scan-box {
+            display: none; width: 95%; max-width: 300px; background: var(--glass); 
+            border: 1px solid var(--tech); border-radius: 10px; padding: 10px; margin-top: 10px; text-align: center;
+        }
+
+        #zona-trabajo { display: none; width: 95%; max-width: 330px; z-index: 2000; margin-top: 10px; }
+
+        .panel-ldf { 
+            background: var(--glass); 
+            border: 1.5px solid var(--oro); 
+            border-radius: 12px; 
+            padding: 12px; 
+            backdrop-filter: blur(15px); 
+            max-height: 45vh; 
+            overflow-y: auto; 
+        }
+
+        .btn-item { 
+            width: 100%; 
+            background: rgba(255,255,255,0.03); 
+            border: none; 
+            color: #fff; 
+            padding: 18px; 
+            font-size: 0.75rem; 
+            margin-bottom: 8px; 
+            text-align: left; 
+            border-bottom: 1px solid rgba(212,175,55,0.2); 
+            font-family: 'Orbitron'; 
+            cursor: pointer; 
+            text-transform: uppercase; 
+        }
+
+        .btn-puerto { 
+            background: rgba(0,0,0,0.9); 
+            border: 1.5px solid var(--oro); 
+            color: var(--oro); 
+            padding: 16px; 
+            font-family: 'Orbitron'; 
+            font-size: 0.6rem; 
+            border-radius: 5px; 
+            flex: 1 1 45%; 
+            margin: 4px; 
+            cursor: pointer; 
+        }
+
+        #contenedor-puertos { display: none; width: 85%; max-width: 350px; z-index: 2000; margin-top: 10px; }
+
+        /* FOOTER DE PRIVACIDAD Y DERECHOS */
+        .footer-legal {
+            position: fixed;
+            bottom: 5px;
+            width: 100%;
+            text-align: center;
+            font-size: 0.5rem;
+            color: rgba(212, 175, 55, 0.5);
+            font-family: 'Orbitron';
+            z-index: 10;
+            letter-spacing: 1px;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false" onkeydown="return false"> <div class="bg-natural"></div>
+
+    <div class="escena-pj">
+        <img src="personaje/asistente.png" class="pj-img" id="asis">
+        <img src="personaje/hombre.png" class="pj-img" id="pj-h" style="transform: scaleX(-1);">
+        <img src="personaje/mujer.png" class="pj-img" id="pj-m" style="transform: scaleX(-1);">
+    </div>
+
+    <div class="interfaz-top">
+        <div class="icon-box">
+            <img src="logo/servicio.png" class="btn-main" onclick="abrirPuertos()">
+            <img src="logo/escaner.png" class="btn-main" onclick="iniciarEscaneoReal()">
+            <img src="logo/home.png" class="btn-main" onclick="abrirMenuSalas()">
+        </div>
+
+        <div id="mini-monitor">
+            <video id="video-feed" autoplay playsinline></video>
+            <canvas id="canvas-scanner"></canvas>
+        </div>
+
+        <div id="res-scan-box">
+            <div style="font-size:0.55rem; color:var(--tech); font-family:Orbitron;">DIAGNÓSTICO BIOMÉTRICO:</div>
+            <div style="font-size:0.8rem; color:var(--oro); font-family:Orbitron; margin:5px 0;">ROSTRO: <span id="txt-rostro">--</span></div>
+            <div style="font-size:0.6rem; color:#fff; font-family:Montserrat; margin-bottom:8px;">SUGERENCIA: <span id="txt-sug" style="font-weight:900;">--</span></div>
+            <button class="btn-item" style="background:var(--tech); color:#000; font-weight:900; border:none; text-align:center; margin-top:5px;" onclick="sincronizarTodo()">SINCRONIZAR CEREBRO</button>
+        </div>
+
+        <div id="contenedor-puertos" style="display: none; flex-wrap: wrap; justify-content: center;">
+            <button class="btn-puerto" onclick="cargarSeccion('cortes')">SALA CORTES</button>
+            <button class="btn-puerto" onclick="cargarSeccion('barba')">SALA BARBA</button>
+            <button class="btn-puerto" onclick="cargarSeccion('facial')">SALA FACIAL</button>
+            <button class="btn-puerto" onclick="cargarSeccion('perfil')">SALA DELINEADO</button>
+        </div>
+
+        <div id="zona-trabajo"><div id="panel-contenido" class="panel-ldf"></div></div>
+    </div>
+
+    <div class="footer-legal">
+        © 2026 LEVI: EL ARTE DEL DOBLE FILO | PROPIEDAD INTELECTUAL REGISTRADA | PRIVACIDAD PROTEGIDA
+    </div>
+
+<script>
+// SEGURIDAD AVANZADA: Bloqueo de capturas (intentos por teclado) y herramientas de desarrollador
+document.addEventListener('keydown', e => {
+    if (e.key === 'PrintScreen' || (e.ctrlKey && (e.key === 'p' || e.key === 's' || e.key === 'u' || e.shiftKey && e.key === 'i'))) {
+        e.preventDefault();
+        alert("SISTEMA PROTEGIDO: Acción no autorizada.");
+    }
+});
+
+const DATA_SERVICIOS = {
+    cortes: [
+        {n:"Buzz Cut", d:"Corte uniforme ideal para resaltar rasgos fuertes."},
+        {n:"Skin Fade", d:"Degradado extremo desde la piel."},
+        {n:"Low Fade", d:"Desvanecido sutil sobre la oreja."},
+        {n:"Mid Fade", d:"Transición equilibrada media."},
+        {n:"High Fade", d:"Contraste agresivo zona superior."},
+        {n:"Taper Fade", d:"Focalizado en patillas y nuca."},
+        {n:"Burst Fade", d:"Degradado circular estilo mohicano."},
+        {n:"Drop Fade", d:"Fade que desciende en arco posterior."},
+        {n:"Bald Fade", d:"Rasurado total con navaja."},
+        {n:"Temple Fade", d:"Limpieza técnica en las sienes."},
+        {n:"French Crop", d:"Flequillo corto con textura."},
+        {n:"Pompadour", d:"Clásico con volumen elevado."},
+        {n:"Quiff", d:"Volumen frontal despeinado natural."},
+        {n:"Undercut", d:"Desconexión total laterales/superior."},
+        {n:"Slick Back", d:"Peinado pulido hacia atrás."},
+        {n:"Side Part", d:"Corte clásico con raya definida."},
+        {n:"Mullet", d:"Corto al frente, largo en nuca."},
+        {n:"Mohawk", d:"Cresta central laterales rapados."},
+        {n:"Flat Top", d:"Corte cuadrado militar preciso."},
+        {n:"Ivy League", d:"Estilo universitario pulido."},
+        {n:"Crew Cut", d:"Funcional corto textura suave."},
+        {n:"Corte César", d:"Flequillo horizontal corto."},
+        {n:"Disconnected", d:"Contraste de capas sin transición."},
+        {n:"Wolf Cut", d:"Capas desfiladas con movimiento."},
+        {n:"Top Knot", d:"Chongo alto estilo samurai."},
+        {n:"Shag", d:"Textura ondulada capas largas."},
+        {n:"Faux Hawk", d:"Cresta falsa ruda contenida."},
+        {n:"Baby Mullet", d:"Mullet corto minimalista."},
+        {n:"Man Bun", d:"Recogido nuca laterales pulidos."},
+        {n:"Long Layer", d:"Capas largas para cabello extenso."}
+    ],
+    barba: [
+        {n:"Stubble", d:"Barba de 3 días clip #1."},
+        {n:"Candado", d:"Geometría bigote y barbilla."},
+        {n:"Perilla", d:"Rasurado excepto mentón."},
+        {n:"Balbo", d:"Bigote separado perilla ancha."},
+        {n:"Ancla", d:"Delineado fino mandíbula."},
+        {n:"Van Dyke", d:"Bigote puntiagudo perilla aislada."},
+        {n:"Beard Fade", d:"Degradado une patilla con barba."},
+        {n:"Italiana", d:"Corta y perfilada contorno óseo."},
+        {n:"Corporate", d:"Formal longitud uniforme clip #3."},
+        {n:"Boxed Beard", d:"Forma cuadrada mandíbula ruda."},
+        {n:"Ducktail", d:"Recorte en punta cola de pato."},
+        {n:"Vikinga", d:"Longitud extrema densidad mentón."},
+        {n:"Verdi", d:"Redondeada bigote inglés."},
+        {n:"Garibaldi", d:"Base ancha circular natural."},
+        {n:"Bandholz", d:"Crecimiento libre gran volumen."},
+        {n:"Mutton Chops", d:"Patillas anchas unidas bigote."},
+        {n:"Chin Strap", d:"Línea fina bordea mandíbula."},
+        {n:"Soul Patch", d:"Triángulo vello bajo labio."},
+        {n:"Hollywoodian", d:"Completa patillas rasuradas."},
+        {n:"Hipster", d:"Larga moldeada con cera."},
+        {n:"Imperial", d:"Bigote puntas extendidas mejillas."},
+        {n:"Yeard", d:"Crecimiento de un año completo."},
+        {n:"Short Boxed", d:"Simetría absoluta corporativa."},
+        {n:"Fu Manchu", d:"Bigote largo desciende flancos."},
+        {n:"Española", d:"Clásico perilla y bigote unidos."},
+        {n:"Sombreado", d:"Degradado mandíbula al cuello."},
+        {n:"Full Beard", d:"Barba completa pómulos delineados."},
+        {n:"Bigote Solo", d:"Destaca solo el labio superior."},
+        {n:"Power Stubble", d:"Sombra densa marcada trimmer."},
+        {n:"Beardstache", d:"Bigote prominente barba corta."}
+    ],
+    facial: [
+        {n:"Limpieza Profunda", d:"Extracción con vapor ozono."},
+        {n:"Exfoliación", d:"Eliminación células muertas."},
+        {n:"Hidratación", d:"Máscara ácido hialurónico."},
+        {n:"Microdermabrasión", d:"Punta diamante renovación."},
+        {n:"Anti-acné", d:"Luz LED azul antibacterial."},
+        {n:"Dermapen", d:"Inducción natural colágeno."},
+        {n:"Radiofrecuencia", d:"Efecto térmico tensado."},
+        {n:"Vitamina C", d:"Antioxidante e iluminador."},
+        {n:"Carbón Activado", d:"Mascarilla absorción toxinas."},
+        {n:"Carboxiterapia", d:"Infusión CO2 circulación."},
+        {n:"Bótox Facial", d:"Suavizado líneas expresión."},
+        {n:"Fototerapia LED", d:"Reparación celular por luz."},
+        {n:"Tratamiento Ojeras", d:"Parches hidrogel drenaje."},
+        {n:"Kobido", d:"Masaje japonés efecto lifting."},
+        {n:"Drenaje Linfático", d:"Elimina líquidos retenidos."},
+        {n:"Reafirmante", d:"Crioterapia para cerrar poros."},
+        {n:"Oxigenoterapia", d:"Oxígeno puro revitalizante."},
+        {n:"Puntos Negros", d:"Extracción manual controlada."},
+        {n:"Post-afeitado", d:"Aloe vera y toalla fría."},
+        {n:"Peeling Ultra", d:"Espátula ultrasónica."},
+        {n:"Plasma PRP", d:"Regeneración factores propios."},
+        {n:"Antimanchas", d:"Ácido kójico tono unificado."},
+        {n:"Mascarilla Arcilla", d:"Purificación control de grasa."},
+        {n:"HIFU Facial", d:"Ultrasonido estiramiento."},
+        {n:"Matificante", d:"Control brillos seborreicos."},
+        {n:"Ampollas Nutri", d:"Electroporación nutrientes."},
+        {n:"Lifting Manual", d:"Esculpido manual de pómulos."},
+        {n:"Bioestimulación", d:"Activación infrarroja elastina."},
+        {n:"Crioterapia Fac", d:"Esferas frías antiinflamación."},
+        {n:"Mascarilla Oro", d:"Nutrición partículas 24k."}
+    ],
+    perfil: [
+        {n:"Contorno Natural", d:"Limpieza vello disperso."},
+        {n:"Línea Cuadrada", d:"Ángulos 90 grados frente."},
+        {n:"Perfilado Navaja", d:"Precisión máxima gel."},
+        {n:"Delineado Láser", d:"Marcación bordes definitiva."},
+        {n:"Mejillas Alto", d:"Línea curva da densidad."},
+        {n:"Mejillas Bajo", d:"Estiliza estructura ósea."},
+        {n:"Mandíbula", d:"Sombreado técnico proyección."},
+        {n:"Cuello en U", d:"Terminación curva clásica."},
+        {n:"Cuello en V", d:"Terminación punta alarga."},
+        {n:"Cuello Cuadrado", d:"Bloque recto robusto."},
+        {n:"Sideburn Fade", d:"Desvanecido patilla sola."},
+        {n:"Patilla Punta", d:"Terminación fina navaja."},
+        {n:"Patilla Larga", d:"Clásico bajo el lóbulo."},
+        {n:"Bigote Labio", d:"Recorte línea del labio."},
+        {n:"Bigote Desconec", d:"Rasurado de comisuras."},
+        {n:"Cejas Natural", d:"Limpieza de arco masculina."},
+        {n:"Entrecejo", d:"Eliminación vello central."},
+        {n:"Arco Oreja", d:"Círculo perfecto perimetral."},
+        {n:"Line Up", d:"Marcación frontal recta."},
+        {n:"Sharp Corners", d:"Ángulos cerrados navaja."},
+        {n:"Perfil Perilla", d:"Simetría en el mentón."},
+        {n:"Cuello Alta", d:"Línea pegada mandíbula."},
+        {n:"Sombreado Bordes", d:"Degradado límites corte."},
+        {n:"Soul Patch Shape", d:"Perfilado gota bajo labio."},
+        {n:"Delineado Trimmer", d:"Seguro pieles sensibles."},
+        {n:"Pómulos", d:"Resalta estructura pómulo."},
+        {n:"Línea Redonda", d:"Suavizado ángulos frente."},
+        {n:"Nuca Limpia", d:"Rasurado vello posterior."},
+        {n:"Perfil Orejas", d:"Limpieza detalle."},
+        {n:"Marcación 360", d:"Perfilado integral."}
+    ]
+};
+
+let camera = null; let faceMesh = null; let resAnclado = { f: "", c: "" };
+
+function hablar(t) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'es-MX'; u.rate = 1.0;
+    window.speechSynthesis.speak(u);
+}
+
+async function iniciarEscaneoReal() {
+    cerrarTodo();
+    document.getElementById('mini-monitor').style.display = 'block';
+    const video = document.getElementById('video-feed');
+    const canvas = document.getElementById('canvas-scanner');
+    const ctx = canvas.getContext('2d');
+    hablar("Iniciando análisis de visagismo. Mire fijamente al espejo dorado.");
+
+    faceMesh = new FaceMesh({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`});
+    faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.6 });
+
+    faceMesh.onResults((results) => {
+        canvas.width = 220; canvas.height = 220;
+        ctx.clearRect(0, 0, 220, 220);
+        if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+            const l = results.multiFaceLandmarks[0];
+            drawConnectors(ctx, l, FACEMESH_TESSELATION, {color: '#D4AF37', lineWidth: 0.2});
+            const alt = Math.abs(l[10].y - l[152].y), anc = Math.abs(l[234].x - l[454].x), mand = Math.abs(l[172].x - l[397].x);
+            const ratio = alt / anc;
+            
+            let r = "OVALADO", s = "Le favorecen la mayoría de los estilos, especialmente un Pompadour clásico.";
+            if (ratio > 1.55) { r = "ALARGADO"; s = "Le sugiero un corte con volumen lateral y flequillo para equilibrar su rostro."; }
+            else if (ratio < 1.3) {
+                if (mand > anc * 0.85) { r = "CUADRADO"; s = "Le recomiendo un Mid Fade con textura superior para suavizar los ángulos."; }
+                else { r = "REDONDO"; s = "Le sugiero un High Fade con volumen alto para estilizar sus facciones."; }
+            }
+
+            if(resAnclado.f !== r) { hablar("He detectado un rostro de forma " + r + ". " + s); }
+            
+            resAnclado = { f: r, c: s };
+            document.getElementById('txt-rostro').innerText = r;
+            document.getElementById('txt-sug').innerText = s;
+            document.getElementById('res-scan-box').style.display = 'block';
+        }
+    });
+
+    camera = new Camera(video, { onFrame: async () => { if(faceMesh) await faceMesh.send({image: video}); }, width: 640, height: 480 });
+    camera.start();
+}
+
+function abrirMenuSalas() {
+    cerrarTodo();
+    document.getElementById('zona-trabajo').style.display = 'block';
+    const p = document.getElementById('panel-contenido');
+    p.innerHTML = `
+        <div style="text-align:right;color:var(--oro);cursor:pointer;" onclick="cerrarTodo()">✖</div>
+        <h6 style="color:var(--oro);font-family:Orbitron;text-align:center;margin:0 0 10px 0;font-size:0.6rem;border-bottom:1px solid var(--oro);padding-bottom:5px;">SISTEMA INTEGRAL</h6>
+        <button class="btn-item" onclick="location.href='salon.html'">SALA SALÓN</button>
+        <button class="btn-item" onclick="location.href='spa.html'">SALA SPA</button>
+        <button class="btn-item" onclick="location.href='corpora_facial.html'">SALA CORPORAL</button>
+        <button class="btn-item" onclick="location.href='sala_cliente.html'">SALA CLIENTES</button>
+        <button class="btn-item" onclick="location.href='blog_editorial.html'">EDITORIAL</button>
+        <button class="btn-item" style="color:var(--tech);" onclick="location.href='cerebro.html'">CEREBRO</button>
+        <button class="btn-item" style="color:#ff4444;" onclick="location.href='recepcion.html'">VOLVER A RECEPCIÓN</button>
+    `;
+    hablar("Puente de navegación activo.");
+}
+
+function cargarSeccion(cat) {
+    cerrarTodo();
+    document.getElementById('zona-trabajo').style.display = 'block';
+    const p = document.getElementById('panel-contenido');
+    p.innerHTML = `<div style="text-align:right;color:var(--oro);cursor:pointer;" onclick="cerrarTodo()">✖</div><h6 style="text-align:center;color:var(--oro);font-family:Orbitron;margin-bottom:10px; border-bottom:1px solid var(--oro); padding-bottom:5px;">${cat.toUpperCase()}</h6>`;
+    DATA_SERVICIOS[cat].forEach(s => {
+        const b = document.createElement('button'); b.className = 'btn-item'; 
+        b.innerHTML = `<strong>${s.n}</strong><br><small style="opacity:0.7; font-size:0.65rem;">${s.d}</small>`;
+        b.onclick = () => hablar(s.n + ". " + s.d); p.appendChild(b);
+    });
+}
+
+function sincronizarTodo() {
+    localStorage.setItem('ultimo_scan', JSON.stringify(resAnclado));
+    hablar("Diagnóstico de visagismo sincronizado exitosamente.");
+    cerrarTodo();
+}
+
+function abrirPuertos() { cerrarTodo(); document.getElementById('contenedor-puertos').style.display = 'flex'; hablar("Cargando catálogo de servicios."); }
+
+function cerrarTodo() {
+    document.getElementById('zona-trabajo').style.display = 'none';
+    document.getElementById('contenedor-puertos').style.display = 'none';
+    document.getElementById('mini-monitor').style.display = 'none';
+    document.getElementById('res-scan-box').style.display = 'none';
+    if(camera) { camera.stop(); camera = null; }
+}
+
+window.onload = () => {
+    document.getElementById('asis').classList.add('visible');
+    const g = localStorage.getItem('ldf_g') || 'h';
+    document.getElementById(g === 'm' ? 'pj-m' : 'pj-h').classList.add('visible');
+    hablar("Levi Core Barbería Iniciado.");
+};
+</script>
+</body>
+</html>

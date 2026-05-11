@@ -1,0 +1,118 @@
+/* Reglas responsivas globales para vistas móviles y ocultar globo de diálogo */
+:root { --mobile-max: 600px; }
+
+/* Plantilla base para contenedores principales: bordes tecnológicos y esquinas */
+.ldf-frame {
+        border: 1px solid rgba(212,175,55,0.12);
+        border-radius: 18px;
+        padding: 18px;
+        box-shadow: 0 12px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+        background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(0,0,0,0.15));
+}
+
+/* Full viewport helpers using vh/vw to ensure content adapts a cualquier pantalla */
+.full-viewport { width: 100vw; min-height: 100vh; box-sizing: border-box; }
+
+/* Glitch effect utility */
+.glitch {
+    position: relative;
+    color: #fff;
+}
+.glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute; left: 0; top: 0; width: 100%;
+    clip: rect(0, 9999px, 0, 0);
+}
+.glitch::before { left: 2px; text-shadow: -2px 0 #ff00c1; animation: glitch-anim 2.5s infinite linear alternate-reverse; }
+.glitch::after { left: -2px; text-shadow: -2px 0 #00f2ff; animation: glitch-anim 3s infinite linear alternate-reverse; }
+@keyframes glitch-anim {
+    0% { clip: rect(0,9999px,0,0); transform: translate(0,0); }
+    10% { clip: rect(10px,9999px,40px,0); transform: translate(-2px,-1px); }
+    20% { clip: rect(80px,9999px,140px,0); transform: translate(1px,1px); }
+    30% { clip: rect(30px,9999px,60px,0); transform: translate(-1px,0); }
+    40% { clip: rect(60px,9999px,120px,0); transform: translate(0,1px); }
+    50% { clip: rect(0,9999px,20px,0); transform: translate(1px,-1px); }
+    100% { clip: rect(0,9999px,0,0); transform: translate(0,0); }
+}
+
+/* Ocultar globos de diálogo del asistente en todas las páginas */
+.globo, #bubble, .globo.active, #bubble-text { display: none !important; }
+
+/* Asegurar que el body sea desplazable en móvil */
+@media (max-width: 600px) {
+    html, body { position: static !important; overflow:auto !important; height: auto !important; }
+
+    /* Ajustes generales de tipografía y contenedores */
+    body { font-size: 14px; }
+
+    /* Personajes y escenas */
+    .escena-pj { position: relative !important; bottom: auto !important; height: 40vh !important; display:flex; align-items:flex-end; }
+    .pj-img { height: 40vh !important; max-height: 40vh !important; width: auto !important; }
+    .img-maestra { height: 35vh !important; max-height: 35vh !important; }
+
+    /* Mini monitor y vídeo */
+    #mini-monitor { position: relative !important; bottom: auto !important; left: 0 !important; transform: none !important; width: 90% !important; height: auto !important; margin: 10px auto !important; }
+    #video-feed { height: 200px !important; }
+
+    /* Paneles y listas */
+    .lista-estrecha { width: 90% !important; max-width: 420px !important; }
+    #ficha-lateral, #ficha-resultados { width: 92% !important; max-width: 600px !important; position: relative !important; top: auto !important; }
+
+    /* Botones principales más pequeños */
+    .btn-main { width: 36% !important; max-width: 110px !important; }
+    .btn-puerto { padding: 8px 10px !important; font-size: 0.75rem !important; }
+
+    /* Ajustes para bienvenida y manifiesto */
+    .ldf-manifesto-os { width: 92% !important; padding: 20px !important; }
+    .logo-central { width: 48% !important; max-width: 220px !important; }
+
+    /* Micrófono fijo ajustado */
+    #btn-microfono { bottom: 18px !important; left: 12px !important; width: 48px !important; height: 48px !important; }
+
+    /* Evitar overflow horizontal accidental */
+    * { max-width: 100% !important; box-sizing: border-box; }
+}
+
+/* ===== Ajustes globales: ocupar 100% de ancho/alto y asegurar fondos ===== */
+html, body {
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: cover;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Forzar que los contenedores principales ocupen el 100% del ancho */
+#main, .main, .site, .contenedor, .container, .wrapper {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    box-sizing: border-box;
+}
+
+/* Clases de fondo/viewport para garantizar cobertura completa */
+.full-viewport, .fondo, .bg, [data-bg], .hero {
+    width: 100%;
+    min-height: 100vh;
+    background-size: cover !important;
+    background-position: center center !important;
+    background-repeat: no-repeat !important;
+}
+
+/* Imágenes y vídeos responsivos sin desbordar */
+img, video, iframe, canvas {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Evitar scroll horizontal indeseado en la mayoría de layouts */
+html, body, #root { overflow-x: hidden; }
+

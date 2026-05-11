@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LEVI DOBLE FILO | RECEPCIÓN</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;900&family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --oro: #D4AF37;
+            --tech: #00e5ff;
+            --glass: rgba(255, 255, 255, 0.98);
+            --obsidian: rgba(5, 5, 5, 0.97);
+        }
+        * { -webkit-user-select: none; user-select: none; box-sizing: border-box; margin: 0; padding: 0; }
+        body, html { width: 100%; height: 100%; font-family: 'Montserrat', sans-serif; background: #000; overflow: hidden; }
+        
+        .bg-recepcion { position: fixed; inset: 0; background: url('fondo/recepcion.png') no-repeat center center/cover; z-index: 0; }
+
+        /* PERSONAJES */
+        .escena-personajes {
+            position: fixed; inset: 0; z-index: 10;
+            display: flex; justify-content: center; align-items: flex-end; pointer-events: none;
+        }
+        .pj-img { height: 55vh; width: auto; filter: drop-shadow(0 15px 30px rgba(0,0,0,0.8)); margin: 0 -20px; transition: 0.6s ease; }
+        #pj-hombre, #pj-mujer { opacity: 0; transform: translateY(20px); }
+        .pj-activo { opacity: 1 !important; transform: translateY(0) !important; }
+
+        /* PANEL DEL CEREBRO (LADO DERECHO) */
+        #panel-cerebro {
+            position: fixed; right: -380px; top: 0; width: 350px; height: 100%;
+            background: var(--obsidian); border-left: 3px solid var(--oro);
+            z-index: 100; transition: 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            color: #fff; overflow: hidden;
+            box-shadow: -20px 0 60px rgba(0,0,0,1);
+        }
+        #panel-cerebro.abierto { right: 0; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* CARD CENTRAL */
+        .contenedor-maestro {
+            position: relative; z-index: 30;
+            display: flex; justify-content: center; padding-top: 30px; width: 100%;
+        }
+        .card-ldf {
+            width: 90%; max-width: 320px; background: var(--glass); padding: 25px 20px;
+            border-radius: 15px; border-top: 6px solid var(--oro); box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+            text-align: center; display: flex; flex-direction: column; gap: 8px;
+        }
+
+        .input-wrapper { position: relative; width: 100%; }
+        input, select { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ddd; outline: none; }
+        .toggle-pass { position: absolute; right: 12px; top: 10px; cursor: pointer; color: var(--oro); font-size: 1.2rem; z-index: 5; }
+
+        .btn-ldf { 
+            width: 100%; background: var(--oro); color: #fff; border: none; 
+            padding: 14px; border-radius: 8px; font-family: 'Orbitron', sans-serif; 
+            font-weight: 900; cursor: pointer; text-transform: uppercase;
+        }
+
+        /* AJUSTES Y LOGOUT */
+        #btnAjustesCore { background: #000; color: var(--oro); border: 2px solid var(--oro); display: none; margin-top: 5px; font-size: 0.7rem; letter-spacing: 2px; }
+        #btnLogout { background: #444; color: #fff; margin-top: 5px; font-size: 0.7rem; }
+
+        #menu-salas, #permisos-area, .reg-only { display: none; }
+        .is-reg .reg-only { display: block; }
+        .is-reg .log-only { display: none; }
+        .btn-link { background: none; border: none; color: var(--oro); font-size: 10px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-recepcion"></div>
+
+    <div id="panel-cerebro">
+        <iframe src="cerebro.html"></iframe>
+        <button class="btn-ldf" style="background:#ff003c; font-size:0.7rem; position:absolute; bottom:20px; left:20px; width:calc(100% - 40px);" onclick="toggleCerebro()">CERRAR SISTEMA</button>
+    </div>
+
+    <div class="escena-personajes">
+        <img src="personaje/asistente.5.png" id="pj-asistente" class="pj-img">
+        <img src="personaje/hombre.png" id="pj-hombre" class="pj-img">
+        <img src="personaje/mujer.png" id="pj-mujer" class="pj-img">
+    </div>
+
+    <div class="contenedor-maestro">
+        <div id="authCard" class="card-ldf">
+            <h2 id="cardTitle" style="font-family:'Orbitron'; color:var(--oro); font-size:0.9rem;">LEVI DOBLE FILO</h2>
+            
+            <div id="auth-inputs">
+                <input type="text" placeholder="NOMBRE COMPLETO" class="reg-only">
+                <input type="text" id="userInput" placeholder="USUARIO">
+                <div class="input-wrapper">
+                    <input type="password" id="pass" placeholder="CONTRASEÑA">
+                    <span class="toggle-pass" onclick="togglePass()">👁️</span>
+                </div>
+                <select id="genderSelect" onchange="actualizarVisual(this.value)">
+                    <option value="">¿GÉNERO?</option>
+                    <option value="h">CABALLERO</option>
+                    <option value="m">DAMA</option>
+                </select>
+                <button class="btn-ldf" onclick="validar()">INGRESAR</button>
+                <button class="btn-link log-only" onclick="toggleReg(true)">¿NUEVO SOCIO? REGÍSTRATE</button>
+                <button class="btn-link reg-only" onclick="toggleReg(false)">VOLVER AL LOGIN</button>
+            </div>
+
+            <div id="permisos-area">
+                <button class="btn-ldf" onclick="conceder()">ACTIVAR ESCÁNER</button>
+            </div>
+
+            <div id="menu-salas" style="flex-direction: column; gap: 8px;">
+                <button class="btn-ldf" onclick="navegar('Barbería', 'barberia.html')">BARBERÍA</button>
+                <button class="btn-ldf" onclick="navegar('Salón', 'salon.html')">SALÓN</button>
+                <button class="btn-ldf" onclick="navegar('Spa', 'spa.html')">SPA</button>
+                <button class="btn-ldf" onclick="navegar('Corporal/Facial', 'corporal_facial.html')">CORPORAL/FACIAL</button>
+                <button class="btn-ldf" onclick="navegar('Expedientes', 'sala_cliente.html')">EXPEDIENTES</button>
+                <button class="btn-ldf" onclick="navegar('Editorial', 'blog_editorial.html')">EDITORIAL</button>
+                <button id="btnAjustesCore" class="btn-ldf" onclick="toggleCerebro()">⚙️ AJUSTES DEL SISTEMA</button>
+                <button id="btnLogout" class="btn-ldf" onclick="cerrarSesion()">SALIR DEL SISTEMA</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const MASTER = { user: "levi", pass: "PUIG1989" };
+
+    function hablar(t) {
+        const s = window.speechSynthesis;
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = 'es-MX'; u.rate = 0.95;
+        s.speak(u);
+    }
+
+    function navegar(nombre, url) {
+        hablar(`Cargando sala de ${nombre}.`);
+        setTimeout(() => { window.location.href = url; }, 1200);
+    }
+
+    function togglePass() {
+        const p = document.getElementById('pass');
+        p.type = p.type === "password" ? "text" : "password";
+    }
+
+    function toggleReg(isReg) {
+        const card = document.getElementById('authCard');
+        if(isReg) { card.classList.add('is-reg'); hablar("Iniciando registro."); }
+        else { card.classList.remove('is-reg'); }
+    }
+
+    function actualizarVisual(g) {
+        document.getElementById('pj-hombre').classList.remove('pj-activo');
+        document.getElementById('pj-mujer').classList.remove('pj-activo');
+        if(g === 'h') document.getElementById('pj-hombre').classList.add('pj-activo');
+        if(g === 'm') document.getElementById('pj-mujer').classList.add('pj-activo');
+    }
+
+    function validar() {
+        const u = document.getElementById('userInput').value.toLowerCase();
+        const p = document.getElementById('pass').value;
+        const esM = (u === MASTER.user && p === MASTER.pass);
+        
+        sessionStorage.setItem("esMaestro", esM);
+        if(esM) sessionStorage.setItem("ldf_core_auth", "true");
+        
+        document.getElementById('auth-inputs').style.display = 'none';
+        document.getElementById('permisos-area').style.display = 'block';
+        hablar("Datos validados. Active el escáner facial.");
+    }
+
+    function conceder() {
+        const esM = sessionStorage.getItem("esMaestro") === "true";
+        if(esM) document.getElementById('btnAjustesCore').style.display = "block";
+        
+        document.getElementById('permisos-area').style.display = 'none';
+        document.getElementById('menu-salas').style.display = 'flex';
+        document.getElementById('cardTitle').innerText = "MENÚ DE SALAS";
+        hablar(esM ? "Bienvenido, Levi." : "Acceso autorizado.");
+    }
+
+    function cerrarSesion() {
+        sessionStorage.clear();
+        hablar("Cerrando sesión. Hasta pronto.");
+        setTimeout(() => { location.reload(); }, 1500);
+    }
+
+    function toggleCerebro() {
+        document.getElementById('panel-cerebro').classList.toggle('abierto');
+    }
+
+    window.onload = () => {
+        setTimeout(() => hablar("Bienvenido a Levi Doble Filo."), 500);
+    };
+</script>
+</body>
+</html>

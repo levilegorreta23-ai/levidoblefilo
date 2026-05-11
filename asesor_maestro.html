@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LDF | ASESOR MAESTRO</title>
+    <link rel="icon" type="image/png" href="logo/logo_ldf.png">
+    <style>
+        :root { --oro: #D4AF37; --obsidian: #050505; --tech: #00e5ff; }
+        body { margin: 0; background: var(--obsidian); color: white; font-family: sans-serif; text-align: center; }
+        header { padding: 30px; border-bottom: 2px solid var(--oro); background: linear-gradient(#1a1a1a, #050505); }
+        h1 { color: var(--oro); letter-spacing: 2px; margin: 0; font-size: 1.4rem; }
+        .panel { padding: 20px; }
+        .card { background: rgba(20,20,20,0.9); border: 1px solid var(--oro); border-radius: 15px; padding: 20px; margin-bottom: 20px; }
+        .btn { width: 100%; padding: 15px; margin: 10px 0; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; }
+        .btn-oro { background: var(--oro); color: black; }
+        .btn-outline { background: transparent; border: 1px solid var(--tech); color: var(--tech); }
+        #foto-previa { width: 100%; border-radius: 10px; display: none; margin-top: 15px; border: 1px solid var(--tech); }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>LEVI DOBLE FILO</h1>
+        <div style="font-size: 0.7rem; color: var(--tech);">INGENIERÍA DE IMAGEN - PANEL MAESTRO</div>
+    </header>
+
+    <div class="panel">
+        <div class="card">
+            <span style="color: var(--oro);">ANÁLISIS DE CLIENTE</span>
+            <img id="foto-previa">
+            <button class="btn btn-outline" onclick="document.getElementById('input-f').click()">TOMAR FOTO / SUBIR</button>
+            <input type="file" id="input-f" style="display:none" accept="image/*" onchange="cargar(event)">
+        </div>
+
+        <div class="card">
+            <textarea id="notas" style="width:100%; height:80px; background:#111; color:white; border:1px solid var(--oro); padding:10px;" placeholder="Escribe el diagnóstico aquí..."></textarea>
+            <button class="btn btn-oro" onclick="enviarReporte()">ENVIAR REPORTE A WHATSAPP</button>
+        </div>
+    </div>
+
+    <script>
+        function cargar(e) {
+            const reader = new FileReader();
+            reader.onload = () => { 
+                const img = document.getElementById('foto-previa');
+                img.src = reader.result; 
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+
+        function enviarReporte() {
+            const notas = document.getElementById('notas').value;
+            const msj = encodeURIComponent(`💎 *REPORTE LDF*\n\nMaestro Jafet Levi ha finalizado tu diagnóstico:\n\n${notas}`);
+            window.open(`https://wa.me/527716303509?text=${msj}`);
+        }
+    </script>
+</body>
+</html>

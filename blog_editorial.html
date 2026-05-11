@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>LDF | PLATAFORMA PROFESIONAL ELITE</title>
+    <style>
+        :root { --gold: #d4af37; --glass: rgba(0, 0, 0, 0.98); --metal: linear-gradient(135deg, #1a1a1a 0%, #000 100%); --glow: 0 0 15px rgba(212, 175, 55, 0.6); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+        
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Segoe UI', sans-serif; background: #000 url('fondo/blog.png') no-repeat center center fixed; background-size: cover; color: white; overflow: hidden; }
+
+        .header-controles { position: fixed; top: 15px; left: 15px; right: 15px; display: flex; gap: 15px; z-index: 3000; }
+        .btn-primario { flex: 1; background: var(--metal); border: 2px solid var(--gold); padding: 15px; color: white; font-size: 0.75rem; font-weight: bold; text-transform: uppercase; border-radius: 40px; cursor: pointer; text-align: center; box-shadow: var(--glow); animation: float 3s ease-in-out infinite; }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        .menu-desplegable { position: fixed; top: 100px; display: none; flex-direction: column; gap: 10px; z-index: 2500; }
+        #menu-editorial { left: 15px; }
+        #menu-salas { right: 15px; }
+
+        .btn-sub { background: var(--glass); border: 1px solid var(--gold); color: #fff; padding: 12px; width: 165px; text-align: center; font-size: 0.7rem; cursor: pointer; text-transform: uppercase; border-radius: 30px; box-shadow: 0 0 10px rgba(212, 175, 55, 0.3); }
+
+        #contenedor-tips { display: none; flex-direction: column; gap: 8px; margin-top: 5px; padding-left: 10px; }
+        .btn-abanico { background: #1a1a1a; border: 1px solid #0f0; color: #0f0; padding: 10px; border-radius: 20px; font-size: 0.65rem; cursor: pointer; animation: shine 1.5s infinite; }
+
+        @keyframes shine { 0%, 100% { box-shadow: 0 0 5px #0f0; } 50% { box-shadow: 0 0 15px #0f0; } }
+
+        #visor-central { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none; z-index: 4000; width: 90%; max-width: 350px; background: var(--glass); padding: 25px; border: 2px solid var(--gold); border-radius: 25px; text-align: center; box-shadow: 0 0 50px rgba(212, 175, 55, 0.8); overflow-y: auto; max-height: 80vh; }
+
+        #monitor { position: fixed; bottom: 85px; left: 15px; width: 280px; height: 300px; background: rgba(10,10,10,0.98); border: 2px solid var(--gold); display: none; border-radius: 25px; z-index: 5000; padding: 15px; overflow-y: auto; box-shadow: var(--glow); }
+
+        .chat-ldf { position: fixed; bottom: 20px; left: 15px; width: 280px; background: #000; border: 2px solid var(--gold); padding: 8px; display: flex; gap: 8px; z-index: 5000; border-radius: 35px; box-shadow: var(--glow); }
+        #input-chat { background: transparent; border: none; color: white; flex: 1; padding-left: 10px; outline: none; }
+
+        /* MARCA DE AGUA (SOLO IMPRESIÓN) */
+        #capa-seguridad-print { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); z-index: -1; text-align: center; opacity: 0.08; }
+        #capa-seguridad-print img { width: 500px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #visor-central, #visor-central *, #capa-seguridad-print, #capa-seguridad-print * { visibility: visible; }
+            #visor-central { position: absolute; left: 0; top: 0; width: 100%; border: none; background: white !important; color: black !important; padding: 40px; }
+            #capa-seguridad-print { display: block !important; }
+            #btn-imprimir-receta, span[onclick="cerrarVisor()"] { display: none !important; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div id="capa-seguridad-print">
+        <img src="logo/logo_marca_agua.png" alt="Sello LDF">
+        <p id="sello-tiempo-print" style="font-family:'Orbitron'; color:#000;"></p>
+    </div>
+
+    <div class="header-controles">
+        <div class="btn-primario" onclick="toggleMenu('menu-editorial')">EDITORIAL LDF</div>
+        <div class="btn-primario" onclick="toggleMenu('menu-salas')">MENÚ SALAS</div>
+    </div>
+
+    <div id="menu-editorial" class="menu-desplegable">
+        <div class="btn-sub" onclick="mostrarCertificados()">Certificados</div>
+        <div class="btn-sub" onclick="publicarTrend('peinado')">Peinado</div>
+        <div class="btn-sub" onclick="publicarTrend('uñas')">Uñas</div>
+        <div class="btn-sub" onclick="publicarTrend('maquillaje')">Maquillaje</div>
+        <div class="btn-sub" onclick="publicarTrend('tratamientos')">Tratamientos</div>
+        <div class="btn-sub" onclick="toggleAbanico()" style="color:#0f0; border-color:#0f0; font-weight:bold;">Tips Caseros ▾</div>
+        <div id="contenedor-tips">
+            <div class="btn-abanico" onclick="abrirPasoAPaso(0)">Hidratación Coco-Miel</div>
+            <div class="btn-abanico" onclick="abrirPasoAPaso(1)">Tónico de Romero</div>
+            <div class="btn-abanico" onclick="abrirPasoAPaso(2)">Mascarilla Brillo Seda</div>
+        </div>
+    </div>
+
+    <div id="menu-salas" class="menu-desplegable">
+        <div class="btn-sub" onclick="trasladar('BARBERÍA', 'Bienvenido a Barbería LDF.')">Barbería</div>
+        <div class="btn-sub" onclick="trasladar('SALÓN', 'Entrando al Salón de Belleza.')">Salón</div>
+        <div class="btn-sub" onclick="trasladar('SPA', 'Zona Spa activa.')">Spa</div>
+    </div>
+
+    <div id="monitor">
+        <span onclick="cerrarMonitor()" style="float:right; cursor:pointer; color:var(--gold);">×</span>
+        <div id="log-chat" style="font-size:0.85rem;">
+            <p style="color:var(--gold)"><b>Piero:</b> Sistema Sincronizado.</p>
+        </div>
+    </div>
+
+    <div id="visor-central">
+        <span onclick="cerrarVisor()" style="float:right; cursor:pointer; color:var(--gold); font-size:1.5rem;">×</span>
+        <h4 id="titulo-central" style="color:var(--gold); text-transform:uppercase;"></h4>
+        <div id="cuerpo-central" style="text-align: left; line-height: 1.5; font-size: 0.85rem;"></div>
+        <button id="btn-imprimir-receta" onclick="imprimirConSello()" style="background:var(--gold); color:black; border:none; padding:12px; border-radius:25px; font-weight:bold; cursor:pointer; margin-top:20px; width:100%; display:none;">IMPRIMIR RECETA</button>
+    </div>
+
+    <div class="chat-ldf">
+        <input type="text" id="input-chat" placeholder="Escribe a Piero..." onkeypress="if(event.key==='Enter') responder()">
+        <button onclick="responder()" style="background:var(--gold); border:none; border-radius:50%; width:30px; height:30px; cursor:pointer;">></button>
+    </div>
+
+<script>
+    const trendsData = {
+        peinado: ["Glass Hair 2.0: Técnica de ultra-alisado con nanotecnología.", "Ondas Mermaid: Estructura simétrica perfecta.", "Coleta Arquitectónica: Efecto lifting natural.", "Wet Look Pro: Brillo editorial sin rigidez."],
+        uñas: ["Glazed Donut Nails: Acabado perlado clean girl.", "3D Chrome Art: Gotas de metal líquido.", "Minimalist Marble: Vetas de piedra preciosa.", "Velvet Matte: Textura aterciopelada premium."],
+        maquillaje: ["Skin Streaming: Salud y brillo híbrido.", "Cyber Graphic Eyeliner: Trazos geométricos.", "Soft Sculpting: Definición ósea invisible.", "Blurred Velvet Lips: Bordes difuminados artísticos."],
+        tratamientos: ["Biopolímeros: Reconstrucción aminoácida.", "Nanohidratación: Sueros de bajo peso molecular.", "Sellado Térmico: Protección anti-humedad.", "Peeling Ultrasónico: Limpieza de porcelana."]
+    };
+
+    const tipsData = [
+        { t: "Hidratación Coco-Miel", m: "Aceite de coco y miel pura.", p: "Aplicar 20 min y enjuagar.", r: "Brillo espejo.", f: "Semanal.", a: "Mezcla coco con miel, aplica veinte minutos para un brillo espejo." },
+        { t: "Tónico de Romero Pro", m: "Romero fresco y agua.", p: "Hervir 10 min y atomizar.", r: "Fortalecimiento.", f: "3 veces por semana.", a: "Hierve romero diez minutos, atomiza en la raíz para fortalecer." },
+        { t: "Mascarilla Brillo Seda", m: "Yogurt y clara de huevo.", p: "Aplicar 15 min en limpio.", r: "Reparación proteica.", f: "Quincenal.", a: "Usa yogurt y clara de huevo quince minutos para reparación proteica." }
+    ];
+
+    function hablar(t) { window.speechSynthesis.cancel(); const m = new SpeechSynthesisUtterance(t); m.lang = 'es-MX'; m.rate = 0.95; window.speechSynthesis.speak(m); }
+
+    function toggleMenu(id) {
+        const m = document.getElementById(id);
+        const display = m.style.display;
+        document.querySelectorAll('.menu-desplegable').forEach(x => x.style.display = 'none');
+        m.style.display = (display === 'flex') ? 'none' : 'flex';
+    }
+
+    function toggleAbanico() {
+        const c = document.getElementById('contenedor-tips');
+        const btns = c.querySelectorAll('.btn-abanico');
+        const index = Math.floor((new Date().getDate() - 1) / 3) % 3;
+        btns.forEach((b, i) => b.style.display = (i === index) ? 'block' : 'none');
+        c.style.display = (c.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    function publicarTrend(cat) {
+        const s = Math.floor((new Date().getDate() - 1) / 7);
+        const txt = trendsData[cat][s % 4];
+        mostrarInfo(`TENDENCIA ${cat.toUpperCase()}`, txt);
+        document.getElementById('btn-imprimir-receta').style.display = 'none';
+        hablar("Tendencia en " + cat + ": " + txt);
+    }
+
+    function abrirPasoAPaso(id) {
+        const tip = tipsData[id];
+        mostrarInfo(tip.t, `<p><b>MATERIALES:</b> ${tip.m}</p><p><b>PASOS:</b> ${tip.p}</p><p><b>RESULTADO:</b> ${tip.r}</p>`);
+        document.getElementById('btn-imprimir-receta').style.display = 'block';
+        document.getElementById('sello-tiempo-print').innerText = "LDF ELITE - EMITIDO: " + new Date().toLocaleString();
+        hablar(tip.a);
+    }
+
+    function imprimirConSello() { hablar("Generando impresión protegida."); window.print(); }
+
+    function responder() {
+        const inp = document.getElementById('input-chat');
+        const val = inp.value.toLowerCase();
+        if(!val) return;
+        document.getElementById('monitor').style.display = 'block';
+        const log = document.getElementById('log-chat');
+        log.innerHTML += `<p style="color:white; text-align:right;"><b>Tú:</b> ${val}</p>`;
+        let r = "Analizando... Te recomiendo revisar nuestras tendencias.";
+        if(val.includes("hola")) r = "Hola, ¿en qué área técnica te asesoro?";
+        setTimeout(() => { log.innerHTML += `<p style="color:var(--gold)"><b>Piero:</b> ${r}</p>`; hablar(r); log.scrollTop = log.scrollHeight; }, 500);
+        inp.value = "";
+    }
+
+    function trasladar(s, m) { cerrarVisor(); hablar(m); mostrarInfo(s, m); }
+    function mostrarInfo(tit, con) { document.getElementById('visor-central').style.display = 'block'; document.getElementById('titulo-central').innerHTML = tit; document.getElementById('cuerpo-central').innerHTML = con; }
+    function cerrarVisor() { document.getElementById('visor-central').style.display = 'none'; }
+    function cerrarMonitor() { document.getElementById('monitor').style.display = 'none'; }
+    function mostrarCertificados() { mostrarInfo("CERTIFICACIONES", "Visualizando registros oficiales."); hablar("Mostrando certificaciones profesionales."); }
+</script>
+</body>
+</html>

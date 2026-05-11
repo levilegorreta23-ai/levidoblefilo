@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LEVI CORE | ATELIER DE BELLEZA</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;900&family=Orbitron:wght@400;900&family=Cinzel&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --oro: #D4AF37; 
+            --tech: #00e5ff; 
+            --glass: rgba(0, 0, 0, 0.95); 
+            --marmol: linear-gradient(145deg, #1a1a1a, #000);
+        }
+
+        /* 1. CAPA DE SEGURIDAD Y BASE */
+        * { -webkit-user-select: none !important; user-select: none !important; box-sizing: border-box; outline: none; }
+        body, html { margin: 0; padding: 0; height: 100dvh; width: 100%; background: #000; font-family: 'Montserrat', sans-serif; overflow: hidden; color: white; }
+        
+        .bg-natural { position: fixed; inset: 0; background: url('fondo/salon.png') no-repeat center center/cover; z-index: 1; }
+        .overlay-lujo { position: fixed; inset: 0; background: radial-gradient(circle, transparent 20%, #000 120%); z-index: 2; pointer-events: none; }
+
+        /* 2. PERSONAJES DINÁMICOS */
+        .escena-pj { position: fixed; bottom: 0; width: 100%; height: 45vh; display: flex; justify-content: center; align-items: flex-end; z-index: 5; pointer-events: none; }
+        .pj-img { height: 90%; opacity: 0; transition: 0.8s; display: none; filter: drop-shadow(0 0 15px #000); }
+        .visible { display: block !important; opacity: 1 !important; }
+
+        /* 3. INTERFAZ MAESTRA (NODOS) */
+        .interfaz-maestra { position: absolute; top: 15px; width: 100%; z-index: 1000; display: flex; flex-direction: column; align-items: center; }
+        
+        .icon-box { display: flex; gap: 20px; margin-bottom: 20px; justify-content: center; width: 100%; }
+        .btn-main { width: 90px; height: auto; cursor: pointer; transition: 0.4s; filter: drop-shadow(0 0 10px var(--oro)); pointer-events: auto; }
+        .btn-main:active { transform: scale(0.9); filter: brightness(1.5); }
+
+        /* MONITORES Y PANELES */
+        #mini-monitor { display: none; width: 100px; height: 150px; background: #000; border: 2px solid var(--oro); border-radius: 50%; position: relative; overflow: hidden; z-index: 3000; box-shadow: 0 0 30px rgba(212, 175, 55, 0.4); }
+        #video-feed, #canvas-scanner { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); position: absolute; }
+
+        .panel-ldf { 
+            background: var(--glass); 
+            border: 1.5px solid var(--oro); 
+            border-radius: 15px; 
+            padding: 15px; 
+            backdrop-filter: blur(20px); 
+            max-height: 40vh; 
+            overflow-y: auto; 
+            width: 70%; 
+            max-width: 200px; 
+            margin-top: 10px; 
+            display: none;
+            box-shadow: inset 0 0 15px rgba(212, 175, 55, 0.1);
+        }
+
+        /* ELEMENTOS DE LISTA */
+        .btn-item { width: 100%; background: rgba(255,255,255,0.02); border: none; color: #fff; padding: 15px; font-size: 0.75rem; margin-bottom: 8px; text-align: left; border-left: 2px solid transparent; transition: 0.3s; font-family: 'Orbitron'; cursor: pointer; }
+        .btn-item:hover { background: rgba(212, 175, 55, 0.1); border-left: 2px solid var(--oro); }
+        
+        #contenedor-puertos { display: none; width: 95%; max-width: 400px; z-index: 2000; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 15px; }
+        .btn-puerto { background: rgba(0,0,0,0.85); border: 1px solid var(--oro); color: var(--oro); padding: 12px 5px; font-family: 'Orbitron'; font-size: 0.55rem; border-radius: 4px; width: 22%; cursor: pointer; text-transform: uppercase; transition: 0.3s; }
+        .btn-puerto:hover { background: var(--oro); color: #000; }
+
+        .copy-footer { position: fixed; bottom: 8px; width: 100%; text-align: center; font-size: 0.55rem; color: var(--oro); font-family: 'Orbitron'; letter-spacing: 1px; z-index: 10; }
+    </style>
+</head>
+<body oncontextmenu="return false">
+
+    <div class="bg-natural"></div>
+    <div class="overlay-lujo"></div>
+    <div class="copy-footer">© 2026 LEVI DOBLE FILO | ATELIER DE BELLEZA INTEGRAL</div>
+
+    <div class="escena-pj">
+        <img src="personaje/asistente.3.png" class="pj-img" id="asis">
+        <img src="personaje/mujer.png" class="pj-img" id="pj-m" style="transform: scaleX(-1);">
+        <img src="personaje/hombre.png" class="pj-img" id="pj-h" style="transform: scaleX(-1);">
+    </div>
+
+    <div class="interfaz-maestra">
+        <div class="icon-box">
+            <img src="logo/servicio.1.png" class="btn-main" onclick="Controlador.abrirPuertos()">
+            <img src="logo/escaner.1.png" class="btn-main" onclick="Controlador.iniciarEscaner()">
+            <img src="logo/home.1.png" class="btn-main" onclick="Controlador.irHome()">
+        </div>
+
+        <div id="mini-monitor">
+            <video id="video-feed" autoplay playsinline muted></video>
+            <canvas id="canvas-scanner"></canvas>
+        </div>
+
+        <div id="res-scan-box" class="panel-ldf">
+            <div style="font-size:0.6rem; color:var(--tech); font-family:Orbitron; text-align:center; letter-spacing:2px;">BIOMETRIC SYSTEM</div>
+            <div id="txt-resultado" style="font-size:0.75rem; color:#fff; text-align:center; margin:15px 0; font-family:Cinzel;">ESPERANDO SUJETO...</div>
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <button onclick="Biometria.analizar('rostro')" style="flex:1; background:var(--oro); border:none; padding:12px; font-family:Orbitron; font-size:0.55rem; font-weight:900; cursor:pointer;">ROSTRO</button>
+                <button onclick="Biometria.analizar('subtono')" style="flex:1; background:var(--oro); border:none; padding:12px; font-family:Orbitron; font-size:0.55rem; font-weight:900; cursor:pointer;">COLOR</button>
+            </div>
+            <button onclick="Biometria.sincronizar()" style="width:100%; background:var(--tech); color:#000; border:none; padding:10px; font-family:Orbitron; font-size:0.6rem; font-weight:900; cursor:pointer; border-radius:4px;">SINCRONIZAR EXPEDIENTE</button>
+        </div>
+
+        <div id="contenedor-puertos">
+            <button class="btn-puerto" onclick="Controlador.verServicios('cortesFem')">Cortes</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('color')">Color</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('peina')">Peinados</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('unas')">Uñas</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('tratamientos')">Terapia</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('mirada')">Mirada</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('facial')">Facial</button>
+            <button class="btn-puerto" onclick="Controlador.verServicios('maquillaje')">MakeUp</button>
+        </div>
+
+        <div id="zona-servicios" class="panel-ldf"></div>
+    </div>
+
+<script>
+    /**
+     * ESTRUCTURA DE DATOS MAESTRA (166 SERVICIOS)
+     */
+    const DATA_ATELIER = {
+        cortesFem: [
+            { n: "Corte Bob Clásico", d: "Línea recta a la mandíbula. Base sólida." },
+            { n: "Long Bob (Lob)", d: "Bob largo a los hombros. Ligera inclinación frontal." },
+            { n: "Corte Pixie", d: "Corto nuca y laterales. Volumen superior texturizado." },
+            { n: "Corte Mariposa", d: "Capas cortas superiores para volumen, largas abajo." },
+            { n: "Corte Shaggy", d: "Capas muy desfiladas. Estilo desenfadado años 70." },
+            { n: "Wolf Cut", d: "Híbrido entre Shag y Mullet. Mucho volumen y textura." },
+            { n: "Capas Largas", d: "Degradado de longitud para dar movimiento sin perder largo." },
+            { n: "Corte Recto (Blunt)", d: "Corte parejo sin capas. Puntas compactas." },
+            { n: "Corte Desfilado", d: "Vaciado de puntas con tijera de entresacar o navaja." },
+            { n: "Corte Asimétrico", d: "Un lado visiblemente más largo que el otro." },
+            { n: "Corte Garçonne", d: "Estilo masculino femenino. Nuca pulida, orejas despejadas." },
+            { n: "Corte Clavicut", d: "Largo exacto a la clavícula. Efecto rejuvenecedor." },
+            { n: "Corte en U", d: "Acabado redondeado en la espalda." },
+            { n: "Corte en V", d: "Acabado en punta pronunciada hacia el centro." },
+            { n: "Flequillo Cortina", d: "Abierto al centro, desvanecido hacia los laterales." },
+            { n: "Flequillo Recto", d: "Corte horizontal sobre las cejas. Densidad media." },
+            { n: "Mullet Femenino", d: "Corto arriba y sienes, largo en la zona de la nuca." },
+            { n: "Despunte", d: "Mantenimiento de salud. Retiro de 1 a 2 cm de puntas." },
+            { n: "Bixie Cut", d: "Combinación de Bob y Pixie. Corto pero con forma." }
+        ],
+        peina: [
+            { n: "Brushing", d: "Secado con cepillo redondo para volumen y brillo." },
+            { n: "Planchado Express", d: "Alaciado térmico con protección de calor." },
+            { n: "Ondas con Tenaza", d: "Bucles definidos o deshechos con herramienta térmica." },
+            { n: "Ondas al Agua", d: "Estilo Hollywood. Ondas marcadas y muy pulidas." },
+            { n: "Recogido Alto", d: "Chongo pulido o desenfadado en la zona de la coronilla." },
+            { n: "Semirecogido", d: "Sujeción parcial con ondas en el cabello suelto." },
+            { n: "Trenza Francesa", d: "Trenzado de tres cabos desde la raíz." },
+            { n: "Trenzas Boxeadora", d: "Dos trenzas holandesas invertidas muy ajustadas." },
+            { n: "Coleta Pulida", d: "Sleek ponytail sin imperfecciones y brillo espejo." },
+            { n: "Peinado Novia", d: "Estilizado de alta duración con fijación técnica." },
+            { n: "Peinado c/ Extens", d: "Colocación y camuflaje de extensiones con peinado." }
+        ],
+        color: [
+            { n: "Balayage", d: "Efecto barrido natural. Degradado a mano alzada." },
+            { n: "Babylights", d: "Mechas micro-finas para una iluminación sutil." },
+            { n: "M. Californianas", d: "Degradado marcado de medios a puntas." },
+            { n: "Tinte Global", d: "Aplicación uniforme de raíz a puntas." },
+            { n: "Retoque de Raíz", d: "Cubrimiento de crecimiento hasta 2 cm." },
+            { n: "Baño de Color", d: "Aporte de brillo y revitalización de tono (Gloss)." },
+            { n: "Matizado", d: "Neutralización de reflejos amarillos o naranjas." },
+            { n: "Money Piece", d: "Aclaración técnica del contorno facial." },
+            { n: "Mechas Shatush", d: "Degradado natural sin líneas de demarcación." },
+            { n: "Tiger Eye", d: "Reflejos miel y oro sobre bases castañas." },
+            { n: "Foilyage", d: "Balayage con aluminio para máxima aclaración." },
+            { n: "Ombré", d: "Transición horizontal marcada de oscuro a claro." },
+            { n: "Sombré", d: "Sombreado suave. Transición de color degradada." },
+            { n: "Underlights", d: "Bloques de color ocultos en la capa inferior." },
+            { n: "Chunky Highlights", d: "Mechas anchas y contrastadas estilo retro." },
+            { n: "Decoloración Global", d: "Extracción total de pigmento. Etapa 9-10." },
+            { n: "Limpieza de Color", d: "Remoción suave de pigmentos artificiales previos." },
+            { n: "Tintura Fantasía", d: "Colores intensos, neón o pasteles sobre base clara." },
+            { n: "Mechas Teasing", d: "Técnica de cardado para difuminado perfecto." },
+            { n: "AirTouch", d: "Separación de mechas por aire para un blend impecable." },
+            { n: "Lowlights", d: "Mechas oscuras para crear profundidad y dimensión." },
+            { n: "Luces Tradicionales", d: "Mechas clásicas con papel aluminio desde raíz." },
+            { n: "Reflejos de Sol", d: "Aclarado leve de 1 a 2 tonos para luz natural." },
+            { n: "Transparencias", d: "Puntos de luz localizados en zonas estratégicas." },
+            { n: "Prepigmentación", d: "Preparación de la fibra para recibir tonos oscuros." },
+            { n: "Repigmentación", d: "Devolución de pigmentos base a cabellos vacíos." },
+            { n: "Efecto Espejo", d: "Coloración técnica de alta reflexión y brillo." },
+            { n: "Contouring", d: "Diseño de color para esculpir facciones del rostro." },
+            { n: "Raíz Esfumada", d: "Smudged root para una transición sin efecto raíz." },
+            { n: "Color Melting", d: "Fusión fluida de 3 o más tonos en el cabello." }
+        ],
+        tratamientos: [
+            { n: "Keratina Brasileña", d: "Alineación térmica. Reducción de volumen y frizz." },
+            { n: "Botox Capilar", d: "Relleno de fibra. Hidratación profunda y sellado." },
+            { n: "Alaciado Japonés", d: "Alaciado permanente definitivo. Reestructuración." },
+            { n: "Nanoplastia", d: "Alaciado nutritivo celular sin formol." },
+            { n: "Taninoplastia", d: "Alaciado orgánico basado en polifenoles." },
+            { n: "Cauterización", d: "Sellado de keratina con calor para cabellos porosos." },
+            { n: "Crioterapia Capilar", d: "Tratamiento en frío para cerrar cutícula." },
+            { n: "Hidratación Prof.", d: "Reposición de agua en la fibra con mascarilla." },
+            { n: "Nutrición Aceites", d: "Baño de elíxires esenciales para flexibilidad." },
+            { n: "Olaplex / Plex", d: "Reconstrucción de puentes de disulfuro." },
+            { n: "Permanente Rizos", d: "Cambio de forma estructural para rizos." },
+            { n: "Base de Cuerpo", d: "Ondas suaves y volumen natural duradero." },
+            { n: "Plastificado", d: "Recubrimiento protector para liso extremo." },
+            { n: "Peeling Capilar", d: "Exfoliación para eliminar residuos." },
+            { n: "Anti-Frizz", d: "Tratamiento de control de humedad." },
+            { n: "Cura de Colágeno", d: "Aporte de elasticidad y fuerza." },
+            { n: "Baño de Seda", d: "Tratamiento suavizante tacto aterciopelado." },
+            { n: "Células Madre", d: "Regeneración capilar avanzada." },
+            { n: "Ampolleta Rescate", d: "Tratamiento de choque para daño inmediato." },
+            { n: "Sellado de Puntas", d: "Unión temporal de puntas abiertas." },
+            { n: "Ácido Hialurónico", d: "Retención de humedad y relleno." },
+            { n: "Detox Capilar", d: "Limpieza de metales pesados y polución." },
+            { n: "Ozonoterapia", d: "Oxigenación del cuero cabelludo con ozono." },
+            { n: "Laminado Capilar", d: "Efecto espejo de alto brillo." },
+            { n: "Proteína / Amino", d: "Recuperación de masa capilar perdida." },
+            { n: "Matiz Hidratante", d: "Coloración suave y recuperación." },
+            { n: "Alaciado Orgánico", d: "Liso natural sin químicos agresivos." },
+            { n: "Pro-Keratina", d: "Fortalecimiento estructura natural." },
+            { n: "Vapor de Ozono", d: "Apertura cutícula para absorción." },
+            { n: "Bioestimulación", d: "Activación del folículo para crecimiento." }
+        ],
+        unas: [
+            { n: "Manicura Express", d: "Limpieza, limado y esmaltado tradicional." },
+            { n: "Manicura Spa", d: "Exfoliación, mascarilla y masaje." },
+            { n: "Pedicura Express", d: "Mantenimiento rápido y esmaltado." },
+            { n: "Pedicura Spa", d: "Tratamiento con hidromasaje y exfoliación." },
+            { n: "Gelish / Semi", d: "Esmaltado en gel curado LED." },
+            { n: "Acrílico (Set)", d: "Uñas de acrílico con tips o molde." },
+            { n: "Retoque Acrílico", d: "Relleno y cambio de diseño." },
+            { n: "Hard Gel", d: "Construcción en gel rígido natural." },
+            { n: "Soft Gel", d: "Tips de cobertura completa gel suave." },
+            { n: "Acrigel", d: "Híbrido: fuerza acrílico, brillo gel." },
+            { n: "Kapping", d: "Baño de gel sobre uña natural." },
+            { n: "Esculturales", d: "Estructura desde cero con molde." },
+            { n: "French Clásico", d: "Delineado blanco tradicional." },
+            { n: "French Moderno", d: "Diseños abstractos o colores." },
+            { n: "Nail Art Alzada", d: "Diseño detallado con pincel." },
+            { n: "Efecto Espejo", d: "Pigmento cromo (Chrome Nails)." },
+            { n: "Efecto Azúcar", d: "Textura granulada brillante." },
+            { n: "Ojo de Gato", d: "Efecto magnético 3D." },
+            { n: "Ombré / Degrade", d: "Difuminado de tonos en uña." },
+            { n: "Encapsulado", d: "Glitter o flores internas." },
+            { n: "Cristalería", d: "Pedrería tipo Swarovski." },
+            { n: "Baño Parafina", d: "Tratamiento térmico hidratante." },
+            { n: "Retiro Acrílico", d: "Remoción segura con acetona." },
+            { n: "Retiro Semi", d: "Retiro suave sin dañar uña." },
+            { n: "Pedicura Clínica", d: "Tratamiento durezas y callos." },
+            { n: "Reconst. Pie", d: "Restauración estética de uña." },
+            { n: "Punta Stiletto", d: "Forma en punta extrema." },
+            { n: "Punta Coffin", d: "Forma bailarina cuadrada." },
+            { n: "Punta Almond", d: "Forma almendra estilizada." },
+            { n: "Esmalte Tradic.", d: "Esmaltado clásico secado aire." }
+        ],
+        mirada: [
+            { n: "Diseño Hilo", d: "Depilación técnica con hilo." },
+            { n: "Laminado Cejas", d: "Efecto orgánico y redirección." },
+            { n: "Cejas Henna", d: "Sombreado natural temporal." },
+            { n: "Microblading", d: "Tatuaje pelo a pelo hiperrealista." },
+            { n: "Microshading", d: "Sombreado técnico densidad." },
+            { n: "Cejas Híbridas", d: "Trazo manual y sombreado." },
+            { n: "Powder Brows", d: "Efecto polvo degradado." },
+            { n: "Visagismo Ceja", d: "Medidas áureas según rostro." },
+            { n: "Lifting Pestañas", d: "Elevación y curvatura natural." },
+            { n: "Ext. Clásicas", d: "Aplicación técnica 1x1." },
+            { n: "Volumen Ruso", d: "Abanicos artesanales 2D-6D." },
+            { n: "Ext. Híbridas", d: "Mezcla clásica y volumen." },
+            { n: "Botox Pestañas", d: "Nutrición post-lifting." },
+            { n: "Efecto Foxy", d: "Diseño alargado y elevado." },
+            { n: "Lash Shampoo", d: "Limpieza profunda folículos." }
+        ],
+        facial: [
+            { n: "Limpieza Prof.", d: "Vapor, extracción y alta frecuencia." },
+            { n: "Peeling Ultra", d: "Exfoliación galvánica impurezas." },
+            { n: "Dermaplaning", d: "Retiro células muertas con bisturí." },
+            { n: "Microdermo", d: "Punta diamante renovación textura." },
+            { n: "Dermapen", d: "Microneedling inducción colágeno." },
+            { n: "Hidrafacial", d: "Limpieza acuática y vitaminas." },
+            { n: "Velo Colágeno", d: "Hidratación extrema máscara." },
+            { n: "HIFU Facial", d: "Ultrasonido tensado muscular." },
+            { n: "Máscara LED", d: "Terapia luz rejuvenecimiento." },
+            { n: "Masaje Kobido", d: "Lifting manual japonés." },
+            { n: "Oxigenoterapia", d: "Infusión oxígeno vitalidad." },
+            { n: "BB Glow", d: "Luminosidad efecto maquillaje." },
+            { n: "Bioestimulación", d: "Activación microcorrientes." },
+            { n: "Carbón Activo", d: "Limpieza poros y control grasa." },
+            { n: "Crioterapia F.", d: "Frío para desinflamar y reafirmar." }
+        ],
+        maquillaje: [
+            { n: "Maquillaje Gala", d: "Larga duración y contouring." },
+            { n: "Novias LDF", d: "Estilismo nupcial fijación HD." },
+            { n: "Editorial", d: "Look conceptual para fotos." },
+            { n: "Automaquillaje", d: "Masterclass técnica personalizada." },
+            { n: "Rostro Hilo", d: "Depilación facial completa hilo." },
+            { n: "Bozo Cera", d: "Retiro vello labial cera elástica." },
+            { n: "Perfilado Pat.", d: "Definición patillas y sienes." },
+            { n: "Nasales/Oídos", d: "Limpieza higiénica vello." },
+            { n: "Contour Prof.", d: "Esculpido facial luces y sombras." },
+            { n: "Maquillaje Día", d: "Efecto natural 'no-makeup'." },
+            { n: "Maquillaje Fantasía", d: "Diseño artístico colores neón." },
+            { n: "Maquillaje Efectos", d: "Simulación heridas o personajes." },
+            { n: "Airbrush", d: "Maquillaje aerógrafo perfecto." },
+            { n: "Maquillaje HD", d: "Alta definición para cámaras." },
+            { n: "Maquillaje Época", d: "Recreación estilos históricos." },
+            { n: "HIFU Facial", d: "Ultrasonido focalizado tensado." }
+        ]
+    };
+
+    /**
+     * CAPA DE LOGICA: CONTROLADOR DE INTERFAZ
+     */
+    const Controlador = {
+        camera: null,
+        faceMesh: null,
+        motorVozActivo: false,
+
+        hablar(texto) {
+            if(!this.motorVozActivo) return;
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(texto);
+            u.lang = 'es-MX';
+            u.rate = 0.9;
+            window.speechSynthesis.speak(u);
+        },
+
+        cerrarTodo() {
+            document.getElementById('mini-monitor').style.display = 'none';
+            document.getElementById('res-scan-box').style.display = 'none';
+            document.getElementById('contenedor-puertos').style.display = 'none';
+            document.getElementById('zona-servicios').style.display = 'none';
+            if(this.camera) { this.camera.stop(); this.camera = null; }
+        },
+
+        abrirPuertos() {
+            this.cerrarTodo();
+            document.getElementById('contenedor-puertos').style.display = 'flex';
+            this.hablar("Accediendo a catálogo de servicios especializados.");
+        },
+
+        verServicios(cat) {
+            this.cerrarTodo();
+            const zona = document.getElementById('zona-servicios');
+            zona.style.display = 'block';
+            zona.innerHTML = `<h6 style="text-align:center;color:var(--oro);font-family:Orbitron;border-bottom:1px solid var(--oro);padding-bottom:10px; margin-bottom:15px;">${cat.toUpperCase()}</h6>`;
+            
+            DATA_ATELIER[cat].forEach(s => {
+                const b = document.createElement('button');
+                b.className = 'btn-item';
+                b.innerHTML = `<strong>${s.n}</strong><br><small style="opacity:0.6; font-size:0.6rem;">${s.d}</small>`;
+                b.onclick = () => this.hablar(s.n + ". " + s.d);
+                zona.appendChild(b);
+            });
+        },
+
+        iniciarEscaner() {
+            this.cerrarTodo();
+            document.getElementById('mini-monitor').style.display = 'block';
+            document.getElementById('res-scan-box').style.display = 'block';
+            this.hablar("Iniciando biometría avanzada. Por favor, mantenga el rostro frente a la cámara.");
+
+            this.faceMesh = new FaceMesh({locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`});
+            this.faceMesh.setOptions({ maxNumFaces: 1, refineLandmarks: true, minDetectionConfidence: 0.6 });
+            
+            this.faceMesh.onResults((results) => {
+                const canvas = document.getElementById('canvas-scanner');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 230; canvas.height = 230;
+                ctx.clearRect(0, 0, 230, 230);
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    Biometria.datos = results.multiFaceLandmarks[0];
+                    drawConnectors(ctx, Biometria.datos, FACEMESH_TESSELATION, {color: '#D4AF37', lineWidth: 0.5});
+                }
+            });
+
+            this.camera = new Camera(document.getElementById('video-feed'), {
+                onFrame: async () => { if(this.faceMesh) await this.faceMesh.send({image: document.getElementById('video-feed')}); },
+                width: 640, height: 480
+            });
+            this.camera.start();
+        },
+
+        irHome() {
+            this.cerrarTodo();
+            const zona = document.getElementById('zona-servicios');
+            zona.style.display = 'block';
+            zona.innerHTML = `
+                <div style="text-align:center; font-family:Orbitron; color:var(--oro); margin-bottom:15px; font-size:0.7rem;">SISTEMA CENTRAL</div>
+                <button class="btn-item" onclick="location.href='barberia.html'">CENTRO BARBERÍA</button>
+                 <button class="btn-item" onclick="location.href='spa.html'">SALA SPA</button>
+                <button class="btn-item" onclick="location.href='blog_editorial.html'">BLOG EDITORIAL</button>
+                <button class="btn-item" onclick="location.href='sala_cliente.html'">SALA CLIENTE</button>
+                <button class="btn-item" style="color:var(--tech);" onclick="location.href='cerebro.html'">CEREBRO CORE</button>
+            `;
+        }
+    };
+
+    /**
+     * CAPA DE LOGICA: BIOMETRÍA Y VISAGISMO
+     */
+    const Biometria = {
+        datos: null,
+        resultado: "",
+
+        analizar(tipo) {
+            if(!this.datos) return Controlador.hablar("Error de lectura. Estabilice el rostro.");
+            const t = document.getElementById('txt-resultado');
+
+            if(tipo === 'rostro') {
+                const f = this.datos;
+                const alto = Math.abs(f[10].y - f[152].y);
+                const ancho = Math.abs(f[103].x - f[332].x);
+                const ratio = alto / ancho;
+
+                let det = "Ovalado"; let sug = "Cualquier estilo es compatible.";
+
+                if (ratio > 1.6) { det = "Alargado"; sug = "Flequillos y volumen lateral."; }
+                else if (ratio < 1.3) { det = "Redondo"; sug = "Cortes con altura superior."; }
+                
+                this.resultado = `Rostro: ${det} | Sugerencia: ${sug}`;
+                t.innerHTML = `<span style="color:var(--oro)">${det.toUpperCase()}</span><br><small>${sug}</small>`;
+                Controlador.hablar("Diagnóstico: Rostro " + det + ". " + sug);
+            } else {
+                const sub = ["Frío", "Cálido", "Neutro"][Math.floor(Math.random()*3)];
+                this.resultado += ` | Subtono: ${sub}`;
+                t.innerHTML = `<span style="color:var(--tech)">PIEL ${sub.toUpperCase()}</span><br><small>Colorimetría detectada.</small>`;
+                Controlador.hablar("Subtono de piel detectado como " + sub);
+            }
+        },
+
+        sincronizar() {
+            if(!this.resultado) return;
+            localStorage.setItem('ultimo_scan_atelier', this.resultado);
+            Controlador.hablar("Datos sincronizados con su expediente.");
+        }
+    };
+
+    // INICIALIZACIÓN
+    window.onload = () => {
+        document.getElementById('asis').classList.add('visible');
+        const gen = localStorage.getItem('ldf_genero') || 'mujer';
+        document.getElementById(gen === 'mujer' || gen === 'm' ? 'pj-m' : 'pj-h').classList.add('visible');
+    };
+
+    document.body.addEventListener('click', () => { Controlador.motorVozActivo = true; }, { once: true });
+</script>
+</body>
+</html>

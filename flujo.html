@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LDF | NETWORK STREAMING</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&family=Orbitron:wght@400;900&family=Cinzel:wght@700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --oro: #D4AF37;
+            --tech: #00e5ff;
+            --bg-dark: #050505;
+            --glass: rgba(0, 0, 0, 0.7);
+            --transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+            -webkit-user-select: none; user-select: none;
+        }
+
+        body, html {
+            width: 100%; height: 100%; background: var(--bg-dark);
+            font-family: 'Montserrat', sans-serif; color: white;
+            overflow-x: hidden;
+        }
+
+        /* --- BARRA DE NAVEGACIÓN --- */
+        .navbar {
+            position: fixed; top: 0; width: 100%; padding: 15px 4%;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, transparent 100%);
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 1000; transition: background 0.3s;
+        }
+        .navbar.scrolled { background: rgba(0,0,0,0.95); border-bottom: 1px solid var(--oro); }
+        .logo-nav { font-family: 'Cinzel', serif; color: var(--oro); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+        .btn-volver {
+            background: transparent; border: 1px solid var(--oro); color: var(--oro);
+            padding: 8px 15px; font-family: 'Orbitron'; font-size: 0.6rem;
+            border-radius: 4px; cursor: pointer; text-transform: uppercase;
+        }
+
+        /* --- SECCIÓN HERO (ESTILO NETFLIX MAIN VIDEO) --- */
+        .hero-section {
+            position: relative; width: 100%; height: 75vh;
+            background: url('fondo/portada_video.png') center/cover; /* CAMBIA ESTA IMAGEN */
+            display: flex; align-items: flex-end; padding: 5% 4%;
+        }
+        .hero-section::after {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(to top, var(--bg-dark) 0%, transparent 60%, rgba(0,0,0,0.5) 100%);
+        }
+        .hero-content { position: relative; z-index: 10; max-width: 600px; }
+        .hero-tag { font-family: 'Orbitron'; color: var(--tech); font-size: 0.7rem; letter-spacing: 2px; margin-bottom: 10px; display: block; }
+        .hero-title { font-family: 'Cinzel'; font-size: clamp(2rem, 5vw, 4rem); line-height: 1; margin-bottom: 15px; text-shadow: 0 4px 20px rgba(0,0,0,0.8); }
+        .hero-desc { font-size: 0.85rem; line-height: 1.5; color: #ccc; margin-bottom: 20px; text-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        
+        .btn-play {
+            background: var(--oro); color: #000; border: none; padding: 12px 30px;
+            font-family: 'Orbitron'; font-weight: 900; font-size: 0.9rem;
+            border-radius: 5px; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: var(--transition);
+        }
+        .btn-play:hover { transform: scale(1.05); box-shadow: 0 0 20px var(--oro); }
+
+        /* --- FILAS DE CONTENIDO (CARROUSELES) --- */
+        .row-container { margin-bottom: 40px; padding-left: 4%; }
+        .row-title { font-family: 'Orbitron'; font-size: 0.8rem; color: #fff; margin-bottom: 10px; letter-spacing: 1px; }
+        .row-slider {
+            display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px;
+            scroll-behavior: smooth;
+        }
+        .row-slider::-webkit-scrollbar { display: none; } /* Ocultar scrollbar */
+
+        .card-video {
+            flex: 0 0 auto; width: 250px; height: 140px;
+            background: #222; border-radius: 8px; overflow: hidden;
+            position: relative; cursor: pointer; transition: var(--transition);
+            border: 1px solid transparent;
+        }
+        .card-video img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; transition: var(--transition); }
+        
+        .card-video:hover { transform: scale(1.05); z-index: 10; border-color: var(--oro); }
+        .card-video:hover img { opacity: 1; }
+        
+        .card-title {
+            position: absolute; bottom: 10px; left: 10px;
+            font-size: 0.7rem; font-weight: 700; text-shadow: 0 2px 5px #000;
+        }
+
+        /* --- REPRODUCTOR MODAL (POPUP) --- */
+        #video-modal {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+            z-index: 9999; display: none; flex-direction: column;
+            align-items: center; justify-content: center; backdrop-filter: blur(10px);
+        }
+        .btn-cerrar-modal {
+            position: absolute; top: 20px; right: 30px; background: none; border: none;
+            color: var(--oro); font-family: 'Orbitron'; font-size: 2rem; cursor: pointer;
+        }
+        .video-wrapper { width: 90%; max-width: 1000px; aspect-ratio: 16/9; background: #000; border: 2px solid var(--oro); border-radius: 10px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+        iframe, video { width: 100%; height: 100%; border: none; }
+
+        @media (max-width: 768px) {
+            .card-video { width: 180px; height: 100px; }
+            .hero-section { height: 60vh; }
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- NAVEGACIÓN -->
+    <div class="navbar" id="navbar">
+        <div class="logo-nav">LDF NETWORK</div>
+        <button class="btn-volver" onclick="location.href='recepcion.html'">VOLVER AL NÚCLEO</button>
+    </div>
+
+    <!-- VIDEO PRINCIPAL -->
+    <div class="hero-section">
+        <div class="hero-content">
+            <span class="hero-tag">TENDENCIA #1 HOY</span>
+            <h1 class="hero-title">EL ARTE DEL ACERO</h1>
+            <p class="hero-desc">Descubre el proceso detrás de nuestra técnica de perfilado perfecto. Una masterclass de precisión, diseño de imagen y navaja libre impartida por nuestros expertos.</p>
+            <button class="btn-play" onclick="abrirVideo('demo.mp4', 'Reproduciendo El Arte del Acero.')">
+                ▶ REPRODUCIR
+            </button>
+        </div>
+    </div>
+
+    <!-- CATEGORÍA 1 -->
+    <div class="row-container" style="margin-top: -20px; position: relative; z-index: 20;">
+        <h3 class="row-title">BARBERÍA & ESTILO</h3>
+        <div class="row-slider">
+            <div class="card-video" onclick="abrirVideo('vid1.mp4', 'Técnica de Skin Fade.')">
+                <img src="fondo/thumb1.jpg" alt="Video">
+                <div class="card-title">SKIN FADE PERFECTO</div>
+            </div>
+            <div class="card-video" onclick="abrirVideo('vid2.mp4', 'Perfilado de barba y toalla caliente.')">
+                <img src="fondo/thumb2.jpg" alt="Video">
+                <div class="card-title">RITUAL DE BARBA</div>
+            </div>
+            <div class="card-video" onclick="abrirVideo('vid3.mp4', 'Visagismo aplicado al hombre.')">
+                <img src="fondo/thumb3.jpg" alt="Video">
+                <div class="card-title">VISAGISMO MASCULINO</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORÍA 2 -->
+    <div class="row-container">
+        <h3 class="row-title">SALÓN & COLORIMETRÍA</h3>
+        <div class="row-slider">
+            <div class="card-video" onclick="abrirVideo('vid4.mp4', 'Proceso de Balayage paso a paso.')">
+                <img src="fondo/thumb4.jpg" alt="Video">
+                <div class="card-title">BALAYAGE TÉCNICO</div>
+            </div>
+            <div class="card-video" onclick="abrirVideo('vid5.mp4', 'Terapia de reparación capilar.')">
+                <img src="fondo/thumb5.jpg" alt="Video">
+                <div class="card-title">TERAPIA DE ARROZ</div>
+            </div>
+            <div class="card-video" onclick="abrirVideo('vid6.mp4', 'Técnicas de maquillaje editorial.')">
+                <img src="fondo/thumb6.jpg" alt="Video">
+                <div class="card-title">MAQUILLAJE BLINDADO</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CATEGORÍA 3 -->
+    <div class="row-container">
+        <h3 class="row-title">SPA & RELAJACIÓN</h3>
+        <div class="row-slider">
+            <div class="card-video" onclick="abrirVideo('vid7.mp4', 'Sesión de masajes reductivos.')">
+                <img src="fondo/thumb7.jpg" alt="Video">
+                <div class="card-title">DRENAJE LINFÁTICO</div>
+            </div>
+            <div class="card-video" onclick="abrirVideo('vid8.mp4', 'Limpieza profunda con tecnología.')">
+                <img src="fondo/thumb8.jpg" alt="Video">
+                <div class="card-title">HYDRAFACIAL PRO</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REPRODUCTOR MODAL -->
+    <div id="video-modal">
+        <button class="btn-cerrar-modal" onclick="cerrarVideo()">✖</button>
+        <div class="video-wrapper">
+            <!-- Si usas videos de YouTube cambia esta etiqueta por <iframe> -->
+            <video id="main-player" controls autoplay playsinline style="display:none;"></video>
+            <div id="video-placeholder" style="width:100%; height:100%; background:#111; display:flex; align-items:center; justify-content:center; color:var(--oro); font-family:'Orbitron';">
+                CARGANDO TRANSMISIÓN...
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- EFECTO NAVBAR SCROLL ---
+        window.addEventListener('scroll', () => {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) { nav.classList.add('scrolled'); } 
+            else { nav.classList.remove('scrolled'); }
+        });
+
+        // --- SISTEMA DE VOZ ---
+        let engineUnlocked = false;
+        function speak(text) {
+            if(!engineUnlocked) return;
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(text);
+            msg.lang = 'es-MX';
+            msg.rate = 0.95;
+            window.speechSynthesis.speak(msg);
+        }
+
+        // Desbloquear voz al primer toque
+        document.body.addEventListener('click', () => {
+            if(!engineUnlocked) {
+                engineUnlocked = true;
+                speak("LDF Network activo. Selecciona un contenido para iniciar la transmisión.");
+            }
+        }, { once: true });
+
+        // --- LÓGICA DEL REPRODUCTOR ---
+        function abrirVideo(source, voiceMsg) {
+            speak(voiceMsg);
+            const modal = document.getElementById('video-modal');
+            const player = document.getElementById('main-player');
+            const placeholder = document.getElementById('video-placeholder');
+            
+            modal.style.display = 'flex';
+            
+            // Simulación de carga para estética
+            placeholder.style.display = 'flex';
+            player.style.display = 'none';
+
+            setTimeout(() => {
+                placeholder.style.display = 'none';
+                player.style.display = 'block';
+                // Aquí asignas la ruta del video real
+                // player.src = 'videos/' + source;
+            }, 1500);
+        }
+
+        function cerrarVideo() {
+            const modal = document.getElementById('video-modal');
+            const player = document.getElementById('main-player');
+            player.pause();
+            player.src = ""; // Limpiar source
+            modal.style.display = 'none';
+            speak("Transmisión finalizada.");
+        }
+
+        // --- SEGURIDAD ---
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123) return false;
+            if(e.ctrlKey && e.shiftKey && (e.keyCode == 'I'.charCodeAt(0) || e.keyCode == 'J'.charCodeAt(0))) return false;
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
+        };
+    </script>
+</body>
+</html>

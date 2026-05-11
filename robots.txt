@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /fondo/
+Disallow: /personaje/
+
+# Site published on 2026-04-09
+Sitemap: https://doble-filo.netlify.app/sitemap.xml
+# To temporarily block indexing, change Allow/Disallow or add "Disallow: /"

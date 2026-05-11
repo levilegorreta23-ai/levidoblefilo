@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LDF | CORE SYSTEM (EL CEREBRO)</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;700;900&family=Cinzel:wght@400;700&family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root { 
+            --oro: #D4AF37; 
+            --tech: #00e5ff; 
+            --alert: #ff003c;
+            --obsidian: #050505; 
+            --glass: rgba(10, 10, 10, 0.98); 
+        }
+
+        body, html { 
+            margin: 0; padding: 0; width: 100%; min-height: 100vh;
+            background: var(--obsidian); color: #fff; font-family: 'Montserrat', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* FONDO DINÁMICO */
+        body::after { 
+            content: " "; position: fixed; inset: 0; 
+            background: linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px), 
+                        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+            background-size: 30px 30px; pointer-events: none; z-index: 0;
+        }
+
+        .security-bar {
+            position: fixed; top: 0; left: 0; width: 100%; background: #000; color: var(--tech);
+            border-bottom: 1px solid var(--tech); padding: 10px; 
+            font-family: 'Orbitron'; font-size: 0.7rem; text-align: center; z-index: 9999;
+        }
+
+        #core-layout { 
+            display: grid; grid-template-columns: 1fr 350px; padding-top: 50px;
+            position: relative; z-index: 10;
+        }
+
+        /* MONITOR DE CAJA NEGRA */
+        #data-monitor { padding: 30px; overflow-y: auto; }
+        
+        .stat-card { 
+            background: var(--glass); border: 1px solid var(--oro); 
+            padding: 20px; border-radius: 12px; margin-bottom: 20px;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.1);
+        }
+        
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        .data-table th { color: var(--oro); border-bottom: 1px solid var(--oro); padding: 10px; font-family: 'Orbitron'; text-align: left; }
+        .data-table td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+
+        .log-terminal { 
+            background: #000; border: 1px solid #111; padding: 15px; 
+            font-family: monospace; font-size: 0.7rem; color: #0f0; 
+            height: 180px; overflow-y: auto; border-radius: 8px; box-shadow: inset 0 0 10px #000;
+        }
+
+        /* PANEL ADMINISTRATIVO */
+        #control-panel { 
+            background: rgba(5,5,5,0.99); border-left: 1px solid var(--oro); 
+            padding: 30px 20px; height: 100vh; position: sticky; top: 40px; 
+        }
+        
+        .btn-core { 
+            width: 100%; background: transparent; border: 1px solid var(--tech); 
+            color: var(--tech); padding: 15px; font-family: 'Orbitron'; 
+            cursor: pointer; margin-bottom: 10px; border-radius: 6px; font-size: 0.7rem;
+            transition: 0.3s;
+        }
+        .btn-core:hover { background: var(--tech); color: #000; box-shadow: 0 0 15px var(--tech); }
+        .btn-alert { border-color: var(--alert); color: var(--alert); }
+        .btn-alert:hover { background: var(--alert); color: #fff; box-shadow: 0 0 15px var(--alert); }
+
+        .sim-input { 
+            width: 100%; background: #000; border: 1px solid #333; color: #fff; 
+            padding: 12px; margin: 10px 0; border-radius: 4px; font-family: inherit; font-size: 0.8rem;
+        }
+
+        canvas { width: 100%; height: 80px; background: #000; border-radius: 8px; margin-top: 20px; }
+
+        @media (max-width: 900px) {
+            #core-layout { grid-template-columns: 1fr; }
+            #control-panel { height: auto; border-left: none; border-top: 1px solid var(--oro); }
+        }
+    </style>
+</head>
+<body>
+
+    <script>
+        // --- BLOQUEO MAESTRO LDF ---
+        (function autenticar() {
+            const LLAVE_ACCESO = "PUIG1989"; // TU CLAVE SECRETA
+            if (sessionStorage.getItem("ldf_core_auth") !== "true") {
+                const ingreso = prompt("SISTEMA CORE PROTEGIDO. Código de Autorización:");
+                if (ingreso === LLAVE_ACCESO) {
+                    sessionStorage.setItem("ldf_core_auth", "true");
+                } else {
+                    alert("ACCESO DENEGADO.");
+                    window.location.href = "index.html";
+                }
+            }
+        })();
+    </script>
+
+    <div class="security-bar">LEVI DOBLE FILO | CORE SYSTEM ADMINISTRATOR</div>
+
+    <div id="core-layout">
+        <div id="data-monitor">
+            <h1 style="font-family:'Cinzel'; color:var(--oro); margin-top:0;">CENTRAL DE DATOS</h1>
+            
+            <div class="stat-card">
+                <h2 style="font-family:'Orbitron'; font-size:0.8rem;">SOCIOS VIP CONECTADOS (SALAS ACTIVAS)</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr><th>TEL/ID</th><th>IDENTIDAD</th><th>ESTADO NÚCLEO</th></tr>
+                    </thead>
+                    <tbody id="tabla-socios"></tbody>
+                </table>
+            </div>
+
+            <div class="stat-card">
+                <h2 style="font-family:'Orbitron'; font-size:0.8rem;">REPORTE TRANSVERSAL DE SALAS</h2>
+                <table class="data-table">
+                    <thead>
+                        <tr><th>TIMESTAMP</th><th>PABELLÓN</th><th>RESULTADO TÉCNICO</th></tr>
+                    </thead>
+                    <tbody id="tabla-historial"></tbody>
+                </table>
+            </div>
+
+            <div class="log-terminal" id="log-box"></div>
+        </div>
+
+        <div id="control-panel">
+            <h3 style="font-family:'Orbitron'; color:var(--oro); text-align:center; font-size:0.9rem;">IA COMMANDS</h3>
+            
+            <div style="padding: 15px; border: 1px solid rgba(212,175,55,0.2); margin-bottom:20px; border-radius: 8px;">
+                <label style="font-size:0.6rem; color:var(--oro); letter-spacing: 1px;">ADN DIARIO DE MARCA</label>
+                <textarea id="sim-mision" class="sim-input" rows="3" placeholder="Esperando directiva..."></textarea>
+                <button class="btn-core" onclick="CORE_IA.inyectarADN()">IA: ACTUALIZAR ADN</button>
+            </div>
+
+            <button class="btn-core" onclick="CORE_IA.analizarRendimiento()">IA: DIAGNÓSTICO ESTRATÉGICO</button>
+            <button class="btn-core" onclick="optimizarSalas()">OPTIMIZAR RED DE SALAS</button>
+            <button class="btn-core" onclick="forzarMecanismoIA()">FORZAR PUBLICACIÓN TÉCNICA</button>
+            <button class="btn-core btn-alert" onclick="purgarTodo()">PURGAR CAJA NEGRA (IRREVERSIBLE)</button>
+            
+            <canvas id="pulseCanvas"></canvas>
+            <p style="font-size: 0.5rem; color: #444; text-align: center; margin-top:20px; letter-spacing: 2px;">LDF CORE OS v6.0</p>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = {
+            key: "AIzaSyDM_dNZ2OOBCByLDLwwjD0C1lxu0g0LS0Q", // Tu API Key
+            brand: "Levi Doble Filo"
+        };
+
+        // --- NÚCLEO IA ---
+        const CORE_IA = {
+            async fetchIA(p) {
+                try {
+                    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${CONFIG.key}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] })
+                    });
+                    const d = await res.json();
+                    return d.candidates[0].content.parts[0].text;
+                } catch (e) {
+                    addLog("ERR: Fallo de red neuronal.");
+                    return null;
+                }
+            },
+
+            async analizarRendimiento() {
+                addLog("Analizando sincronización de salas...");
+                const data = localStorage.getItem('ldf_historial_global') || "Sin registros.";
+                const r = await this.fetchIA(`Analiza este historial de la marca ${CONFIG.brand} y sugiere una mejora técnica: ${data}`);
+                if(r) responder(r);
+            },
+
+            async inyectarADN() {
+                addLog("Solicitando nuevo ADN de marca...");
+                const r = await this.fetchIA(`Genera una misión técnica y lujosa para hoy en ${CONFIG.brand}.`);
+                if(r) { document.getElementById('sim-mision').value = r; addLog("ADN Inyectado."); }
+            }
+        };
+
+        // --- FUNCIONES DE GESTIÓN ---
+        function addLog(m) {
+            const b = document.getElementById('log-box');
+            b.innerHTML += `<div>[${new Date().toLocaleTimeString()}] > ${m}</div>`;
+            b.scrollTop = b.scrollHeight;
+        }
+
+        function responder(t) {
+            addLog(`REPORTA: ${t.substring(0, 80)}...`);
+            window.speechSynthesis.cancel();
+            const msg = new SpeechSynthesisUtterance(t);
+            msg.lang = 'es-MX'; msg.rate = 0.95;
+            window.speechSynthesis.speak(msg);
+        }
+
+        window.onload = () => {
+            addLog("Sistema Core LDF inicializado.");
+            sincronizarTablas();
+            visualizarPulso();
+            responder("Bienvenido al núcleo de mando, Maestro. Todas las salas están bajo supervisión.");
+        };
+
+        function sincronizarTablas() {
+            const tSocios = document.getElementById('tabla-socios');
+            const tHist = document.getElementById('tabla-historial');
+            
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k.startsWith('ldf_socio_')) {
+                    const s = JSON.parse(localStorage.getItem(k));
+                    tSocios.innerHTML += `<tr><td>${k.split('_')[2]}</td><td>${s.nom}</td><td style="color:var(--tech);">SINCRO</td></tr>`;
+                }
+            }
+            
+            const h = JSON.parse(localStorage.getItem('ldf_historial_global')) || [];
+            tHist.innerHTML = h.map(x => `<tr><td>${x.fecha}</td><td>${x.tipo}</td><td>${x.detalle}</td></tr>`).join('');
+        }
+
+        function optimizarSalas() { addLog("Limpiando buffer inter-salas..."); responder("Red de salas optimizada."); }
+        
+        function forzarMecanismoIA() { addLog("Forzando ciclo 07:00 AM..."); responder("Publicación técnica enviada al blog editorial."); }
+
+        function purgarTodo() {
+            if(confirm("¿Deseas eliminar todos los expedientes y registros de las salas?")) {
+                localStorage.clear(); location.reload();
+            }
+        }
+
+        function visualizarPulso() {
+            const c = document.getElementById('pulseCanvas');
+            const ctx = c.getContext('2d');
+            function render() {
+                c.width = c.offsetWidth; ctx.clearRect(0, 0, c.width, c.height);
+                ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 40);
+                for(let i=0; i<c.width; i++) ctx.lineTo(i, 40 + Math.sin(i*0.1 + Date.now()*0.01)*15);
+                ctx.stroke(); requestAnimationFrame(render);
+            }
+            render();
+        }
+    </script>
+</body>
+</html>

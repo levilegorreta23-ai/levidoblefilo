@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>LDF | SISTEMA PROFESIONAL</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root { --oro: #D4AF37; --cian: #00f3ff; --glass: rgba(5, 5, 5, 0.92); --oro-hover: #b8962d; }
+        * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; font-family: 'Montserrat', sans-serif; background: #000; overflow: hidden; }
+        .bg-estudio { position: fixed; inset: 0; background: url('fondo/estudio.png') no-repeat center center/cover; z-index: 0; }
+        
+        /* ASISTENTE */
+        .escena-pj { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; height: 60vh; display: flex; justify-content: center; align-items: flex-end; z-index: 2000; pointer-events: none; transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1); }
+        .pj-izquierda { left: 18%; transform: translateX(-50%); }
+        .pj-img { height: 100%; max-height: 55vh; opacity: 0; display: none; object-fit: contain; }
+        .visible { display: block !important; opacity: 1 !important; }
+
+        /* INTERFAZ */
+        .interfaz-top { position: absolute; top: 20px; width: 100%; z-index: 3000; display: flex; justify-content: center; gap: 25px; }
+        .btn-main { width: 85px; cursor: pointer; filter: drop-shadow(0 0 10px var(--oro)); transition: 0.3s; }
+        .panel-modal { display: none; position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); width: 90%; max-width: 450px; background: var(--glass); border: 2px solid var(--oro); border-radius: 20px; z-index: 1500; padding: 30px; text-align: center; backdrop-filter: blur(15px); }
+        .grid-salas { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .btn-sala { background: var(--oro); color: #000; border: none; padding: 15px; font-family: 'Orbitron'; font-weight: 900; border-radius: 10px; cursor: pointer; font-size: 0.8rem; }
+
+        /* MONITOR Y COMUNICACIÓN */
+        .monitor-interaccion { display: none; position: absolute; top: 40%; left: 60%; transform: translate(-50%, -50%); width: 55%; height: 45vh; background: var(--glass); border: 2px solid var(--oro); border-radius: 20px; z-index: 10; padding: 25px; overflow-y: auto; backdrop-filter: blur(15px); border-right: 5px solid var(--oro); }
+        .area-escritura { display: none; position: absolute; bottom: 12%; left: 60%; transform: translateX(-50%); width: 55%; background: var(--glass); border: 1.5px solid var(--oro); border-radius: 15px; padding: 8px; z-index: 3000; align-items: center; gap: 10px; }
+        .btn-enter { background: var(--oro); color: black; border: none; padding: 12px 35px; border-radius: 10px; font-family: 'Orbitron'; font-weight: 900; cursor: pointer; }
+        .input-login { width: 100%; background: rgba(255,255,255,0.1); border: 1px solid var(--oro); padding: 12px; color: white; margin-bottom: 10px; border-radius: 8px; outline: none; }
+        
+        .acciones-monitor { display: flex; justify-content: flex-end; gap: 10px; margin-bottom: 15px; }
+        .btn-accion { background: transparent; border: 1px solid var(--oro); color: var(--oro); font-family: 'Orbitron'; font-size: 0.6rem; padding: 5px 10px; cursor: pointer; border-radius: 5px; }
+
+        /* MARCA DE AGUA (SOLO IMPRESIÓN) */
+        #watermark-print {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) rotate(-30deg);
+            z-index: -1;
+            text-align: center;
+            opacity: 0.08;
+        }
+        #watermark-print img { width: 450px; }
+        #watermark-print p { font-family: 'Orbitron'; font-size: 1.2rem; color: #000; margin-top: 10px; }
+
+        @media print {
+            body * { visibility: hidden; }
+            #monitor, #monitor *, #watermark-print, #watermark-print * { visibility: visible; }
+            #monitor { position: absolute; left: 0; top: 0; width: 100%; height: auto; border: none; background: white !important; color: black !important; padding: 20px; }
+            #watermark-print { display: block !important; }
+            .acciones-monitor, .area-escritura { display: none !important; }
+        }
+    </style>
+</head>
+<body onload="initSala()" oncontextmenu="return false;"> <!-- Bloqueo de click derecho -->
+
+    <div class="bg-estudio"></div>
+    
+    <div id="watermark-print">
+        <img src="logo/logo_marca_agua.png" alt="LDF">
+        <p id="print-date"></p>
+    </div>
+
+    <div class="escena-pj" id="cont-pj">
+        <img src="personaje/asistente.4.png" class="pj-img" id="asis-img">
+    </div>
+
+    <div class="interfaz-top">
+        <img src="logo/archivo.png" class="btn-main" onclick="abrirLogin()">
+        <img src="logo/asesoria.png" class="btn-main" onclick="mostrarMenuAsesoria()">
+        <img src="logo/home.png" class="btn-main" onclick="abrirSalas()">
+    </div>
+
+    <div id="panel-login" class="panel-modal">
+        <div style="font-family:Orbitron; color:var(--oro); margin-bottom:20px;">ACCESO A EXPEDIENTES</div>
+        <input type="text" id="user-id" class="input-login" placeholder="ID O NOMBRE DE USUARIO">
+        <input type="password" class="input-login" placeholder="CONTRASEÑA">
+        <button class="btn-sala" style="width:100%" onclick="loginSimulado()">ACCEDER</button>
+        <div onclick="cerrarTodo()" style="margin-top:15px; cursor:pointer; font-size:0.7rem; color:var(--oro);">CANCELAR</div>
+    </div>
+
+    <div id="panel-salas" class="panel-modal">
+        <div style="font-family:Orbitron; color:var(--oro);">SALAS DISPONIBLES</div>
+        <div class="grid-salas">
+            <button class="btn-sala" onclick="narrar('Sala de barbería activada')">BARBERÍA</button>
+            <button class="btn-sala" onclick="narrar('Sala de Spa activada')">SPA</button>
+            <button class="btn-sala" onclick="narrar('Salón de belleza activado')">SALÓN</button>
+            <button class="btn-sala" onclick="narrar('Módulo facial activado')">FACIAL</button>
+        </div>
+        <div onclick="cerrarTodo()" style="margin-top:20px; cursor:pointer; font-size:0.7rem; color:var(--oro);">CERRAR</div>
+    </div>
+
+    <div id="menu-asesoria" class="panel-modal">
+        <div style="font-family:Orbitron; color:var(--oro); margin-bottom:20px;">MODO ASESORÍA</div>
+        <button class="btn-sala" style="width:100%; margin-bottom:10px;" onclick="abrirLogin()">YA TENGO UN ARCHIVO</button>
+        <button class="btn-sala" style="width:100%" onclick="iniciarChatAsesoria()">ASESORAMIENTO</button>
+        <div onclick="cerrarTodo()" style="margin-top:15px; cursor:pointer; font-size:0.7rem; color:var(--oro);">CANCELAR</div>
+    </div>
+
+    <div id="monitor" class="monitor-interaccion">
+        <div class="acciones-monitor">
+            <button class="btn-accion" onclick="imprimirContenido()">IMPRIMIR</button>
+            <button class="btn-accion" onclick="guardarArchivo()">GUARDAR</button>
+        </div>
+        <div id="chat-flujo">
+            <p style="color:var(--oro); font-family:Orbitron; font-size:0.8rem; text-align:center;">--- MONITOR ACTIVO ---</p>
+        </div>
+    </div>
+
+    <div id="rectangulo-comunicacion" class="area-escritura">
+        <input type="text" id="user-msg" style="flex-grow:1; background:transparent; border:none; color:white; outline:none; padding:10px;" placeholder="Escribe tu consulta...">
+        <button class="btn-enter" onclick="enviarConsulta()">ENTER</button>
+    </div>
+
+    <script>
+        let currentUser = "General";
+
+        function narrar(texto) {
+            window.speechSynthesis.cancel();
+            const mensaje = new SpeechSynthesisUtterance(texto);
+            mensaje.lang = 'es-MX';
+            window.speechSynthesis.speak(mensaje);
+        }
+
+        function initSala() {
+            document.getElementById('asis-img').classList.add('visible');
+            narrar("Sistema LDF iniciado. Esperando órdenes.");
+        }
+
+        function abrirLogin() {
+            cerrarTodo();
+            document.getElementById('panel-login').style.display = 'block';
+            narrar("Por favor, identifíquese para acceder a los archivos.");
+        }
+
+        function loginSimulado() {
+            currentUser = document.getElementById('user-id').value || "General";
+            cerrarTodo();
+            iniciarChatAsesoria();
+            narrar("Acceso concedido. Bienvenido " + currentUser);
+        }
+
+        function abrirSalas() {
+            cerrarTodo();
+            document.getElementById('panel-salas').style.display = 'block';
+            narrar("Cargando entorno de salas.");
+        }
+
+        function mostrarMenuAsesoria() {
+            cerrarTodo();
+            document.getElementById('menu-asesoria').style.display = 'block';
+            narrar("Módulo de asesoría profesional listo.");
+        }
+
+        function iniciarChatAsesoria() {
+            cerrarTodo();
+            document.getElementById('cont-pj').classList.add('pj-izquierda');
+            document.getElementById('monitor').style.display = 'block';
+            document.getElementById('rectangulo-comunicacion').style.display = 'flex';
+        }
+
+        function cerrarTodo() {
+            const ids = ['panel-login', 'panel-salas', 'menu-asesoria', 'monitor', 'rectangulo-comunicacion'];
+            ids.forEach(id => document.getElementById(id).style.display = 'none');
+            document.getElementById('cont-pj').classList.remove('pj-izquierda');
+        }
+
+        function enviarConsulta() {
+            const input = document.getElementById('user-msg');
+            const flujo = document.getElementById('chat-flujo');
+            if(input.value.trim() !== "") {
+                const query = input.value;
+                flujo.innerHTML += `<div style="text-align:right; margin:10px 0; color:#fff; font-size:0.85rem;">${query}</div>`;
+                input.value = "";
+                
+                setTimeout(() => {
+                    const respuesta = "Información técnica procesada y vinculada al expediente de " + currentUser;
+                    flujo.innerHTML += `<div style="text-align:left; margin:10px 0; color:var(--oro); font-size:0.85rem; border-left:2px solid var(--oro); padding-left:10px;"><strong>ASESOR:</strong> ${respuesta}</div>`;
+                    narrar(respuesta);
+                    document.getElementById('monitor').scrollTop = document.getElementById('monitor').scrollHeight;
+                }, 800);
+            }
+        }
+
+        function imprimirContenido() {
+            const ahora = new Date().toLocaleString();
+            document.getElementById('print-date').innerText = "CERTIFICADO LDF: " + ahora;
+            narrar("Generando documento oficial impreso.");
+            window.print();
+        }
+
+        function guardarArchivo() {
+            const ahora = new Date();
+            const encabezado = `SISTEMA LDF PROFESIONAL\nCLIENTE: ${currentUser.toUpperCase()}\nREGISTRO: ${ahora.toLocaleString()}\n--------------------------\n`;
+            const cuerpo = document.getElementById('chat-flujo').innerText;
+            const blob = new Blob([encabezado + cuerpo], { type: 'text/plain' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `LDF_${currentUser}_${ahora.getHours()}${ahora.getMinutes()}.txt`;
+            link.click();
+            narrar("Archivo de texto exportado exitosamente.");
+        }
+    </script>
+</body>
+</html>
